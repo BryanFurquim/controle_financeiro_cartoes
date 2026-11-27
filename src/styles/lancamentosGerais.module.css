@@ -1,0 +1,32 @@
+.subtitulo {
+    font-size: 12px ;
+    margin-top: 4px;
+    color: #64748b;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.botaoNovo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: linear-gradient( 190deg, rgb(0, 153, 255), rgb(2, 59, 167) , rgb(3, 3, 97));
+  color: #fff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:  0.2s ease;
+}
+
+.botaoNovo:hover {
+  background: linear-gradient(190deg, rgb(94, 191, 255), rgb(7, 87, 236) , rgb(6, 6, 168));
+}

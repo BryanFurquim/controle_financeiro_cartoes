@@ -1,15 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { Filter, TextSearch, Utensils, Fuel, Printer, BedDouble, FileText, Pencil, Trash2, ChevronLeft, ChevronRight,
+import {
+  Filter,
+  TextSearch,
+  Tag,
+  FileText,
+  Pencil,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Lancamento } from "../types/lancamento";
 import styles from "../styles/historicoLancamentos.module.css";
-import { filtrarLancamentos, type FiltrosLancamentos, } from "../lib/filtrosLancamentos";
+import {
+  filtrarLancamentos,
+  type FiltrosLancamentos,
+} from "../lib/filtrosLancamentos";
+import { cartoes } from "../types/cartoes";
+import Image from "next/image";
 
 type HistoricoLancamentosProps = {
   lancamentos: Lancamento[];
   responsavel: string;
+  mostrarFiltroCartao?: boolean;
+  titulo?: string;
+  excluir?: (id: Lancamento["id"]) => void | Promise<void>;
 };
 
 function formatarMoeda(valor: number) {
@@ -19,19 +35,38 @@ function formatarMoeda(valor: number) {
   });
 }
 
-export default function HistoricoLancamentos({lancamentos, responsavel}: HistoricoLancamentosProps) {
+function formatarData(data: string){
+  const [ dataMes , hora] = data.split(" ")
+  const [ano, mes, dia] = dataMes.split("-")
 
+  return (
+    <>
+      {`${dia}/${mes}/${ano}`}
+      {hora &&(<>{" - "} <strong>{hora}</strong></>)}
+    </>
+  )
+}
+
+export default function HistoricoLancamentos({
+  lancamentos,
+  responsavel,
+  mostrarFiltroCartao = true,
+  titulo = "Histórico de Lançamentos do Cartão",
+  excluir,
+}: HistoricoLancamentosProps) {
   const [filtros, setFiltros] = useState<FiltrosLancamentos>({
-    dataInicial: "2026-10-01",
-    dataFinal: "2026-10-31",
+    dataInicial: "",
+    dataFinal: "",
     categoria: "",
     solicitante: "",
+    cartaoId: "",
   });
   const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosLancamentos>({
-    dataInicial: "2026-10-01",
-    dataFinal: "2026-10-31",
+    dataInicial: "",
+    dataFinal: "",
     categoria: "",
     solicitante: "",
+    cartaoId: "",
   });
 
   const lancamentosFiltrados = filtrarLancamentos(
@@ -52,7 +87,7 @@ export default function HistoricoLancamentos({lancamentos, responsavel}: Histori
             <div className={styles.iconeHistorico}>
               <TextSearch size={13} />
             </div>
-            <h2>Histórico de Lançamentos do Cartão</h2>
+            <h2>{titulo}</h2>
             <span className={styles.contadorLancamentos}>
               {lancamentosFiltrados.length} lançamentos
             </span>
@@ -66,7 +101,9 @@ export default function HistoricoLancamentos({lancamentos, responsavel}: Histori
 
         <div className={styles.hr} />
 
-        <div className={styles.filtrosHistorico}>
+        <div
+          className={`${styles.filtrosHistorico} ${!mostrarFiltroCartao ? styles.filtrosSemCartao : ""}`}
+        >
           <label className={styles.campoFiltro}>
             <span>Data inicial</span>
             <input
@@ -100,7 +137,9 @@ export default function HistoricoLancamentos({lancamentos, responsavel}: Histori
               <option value="">Todas as categorias</option>
               <option value="Alimentação">Alimentação</option>
               <option value="Combustível">Combustível</option>
-              <option value="Material de escritório">Material de escritório</option>
+              <option value="Material de escritório">
+                Material de escritório
+              </option>
               <option value="Hospedagem">Hospedagem</option>
             </select>
           </label>
@@ -123,6 +162,28 @@ export default function HistoricoLancamentos({lancamentos, responsavel}: Histori
               <option value="Beatriz Mendes">Beatriz Mendes</option>
             </select>
           </label>
+          {mostrarFiltroCartao && (
+            <label className={styles.campoFiltro}>
+              <span>Cartão</span>
+              <select
+                value={filtros.cartaoId}
+                onChange={(cartao) =>
+                  setFiltros({
+                    ...filtros,
+                    cartaoId: cartao.target.value,
+                  })
+                }
+              >
+                <option value="">Todos os cartões</option>
+
+                {cartoes.map((cartao) => (
+                  <option key={cartao.id} value={cartao.id}>
+                    {cartao.bandeira.toUpperCase()} •••• {cartao.final}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <div className={styles.acoesFiltro}>
             <button
@@ -141,6 +202,7 @@ export default function HistoricoLancamentos({lancamentos, responsavel}: Histori
                   dataFinal: "",
                   categoria: "",
                   solicitante: "",
+                  cartaoId: "",
                 };
                 setFiltros(filtrosLimpos);
                 setFiltrosAplicados(filtrosLimpos);
@@ -163,6 +225,7 @@ export default function HistoricoLancamentos({lancamentos, responsavel}: Histori
                 <th>VALOR (BRL)</th>
                 <th>SOLICITADO POR</th>
                 <th>LANÇADO POR / DATA</th>
+                <th>CARTÃO UTILIZADO</th>
                 <th>COMPROVANTE FISCAL</th>
                 <th>AÇÕES</th>
               </tr>
@@ -170,85 +233,106 @@ export default function HistoricoLancamentos({lancamentos, responsavel}: Histori
             <tbody>
               {lancamentosFiltrados.length === 0 ? (
                 <tr>
-                    <td colSpan={8} className={styles.semResultados}>Nenhum lançamento encontrado.</td>
-                </tr>) : (
-                lancamentosFiltrados.map((lancamento) => (
-                    <tr key={lancamento.id}>
-                        <td className={styles.dataCompra}>{lancamento.data}</td>
-                        <td>
-                            <div className={styles.descricaoLancamento}>
-                                <div className={`${styles.iconeCategoria} ${styles[lancamento.tipo]}`}>
-                                    {lancamento.tipo === "alimentacao" && (
-                                         <Utensils size={12} />
-                                    )}
-                                    {lancamento.tipo === "combustivel" && (
-                                        <Fuel size={12} />
-                                    )}
-                                    {lancamento.tipo === "material" && (
-                                        <Printer size={12} />
-                                    )}
-                                    {lancamento.tipo === "hospedagem" && (
-                                         <BedDouble size={12} />
-                                    )}
-                                </div>
-
-                                <div>
-                                    <strong>{lancamento.descricao}</strong>
-                                    <small>{lancamento.estabelecimento}</small>
-                                </div>
-                            </div>
-                        </td>
-                  <td>
-                    <span className={`${styles.categoria} ${styles[`categoria_${lancamento.tipo}`]}`}> <span /> {lancamento.categoria}</span>
-                  </td>
-
-                  <td className={styles.valorLancamento}>
-                    - {formatarMoeda(lancamento.valor)}
-                  </td>
-
-                  <td>
-                    <div className={styles.solicitante}>
-                      <div className={styles.avatarSolicitante}>
-                        {lancamento.iniciais}
-                      </div>
-                      <div>
-                        <strong>{lancamento.solicitante}</strong>
-                        <small>{lancamento.departamento}</small>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div className={styles.responsavelLancamento}>
-                      <strong>{responsavel}</strong>
-                      <small>{lancamento.dataLancamento}</small>
-                    </div>
-                  </td>
-                  <td>
-                    <button type="button" className={styles.comprovante}>
-                      <FileText size={11} />
-                      {lancamento.comprovante}
-                    </button>
-                  </td>
-                  <td>
-                    <div className={styles.acoesTabela}>
-                      <button
-                        type="button"
-                        className={styles.editar}
-                        aria-label="Editar lançamento"
-                      >
-                        <Pencil size={12} />
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.excluir}
-                        aria-label="Excluir lançamento"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
+                  <td colSpan={9} className={styles.semResultados}>
+                    Nenhum lançamento encontrado.
                   </td>
                 </tr>
-              ))
+              ) : (
+                lancamentosFiltrados.map((lancamento) => (
+                  <tr key={lancamento.id}>
+                    <td className={styles.dataCompra}>{formatarData(lancamento.data)}</td>
+                    <td>
+                      <div className={styles.descricaoLancamento}>
+                        <div className={styles.iconeCategoria}>
+                          <Tag size={12} />
+                        </div>d
+                        <div>
+                          <strong>{lancamento.descricao}</strong>
+                          <small>{lancamento.estabelecimento}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={styles.categoria}>
+                        {" "}
+                        <span /> {lancamento.categoria}
+                      </span>
+                    </td>
+
+                    <td className={styles.valorLancamento}>
+                      - {formatarMoeda(lancamento.valor)}
+                    </td>
+
+                    <td>
+                      <div className={styles.solicitante}>
+                        <div className={styles.avatarSolicitante}>
+                          {lancamento.iniciais}
+                        </div>
+                        <div>
+                          <strong>{lancamento.solicitante}</strong>
+                          <small>{lancamento.departamento}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className={styles.responsavelLancamento}>
+                        <strong>{responsavel}</strong>
+                        <small>{formatarData(lancamento.dataLancamento)}</small>
+                      </div>
+                    </td>
+                    <td>
+                      <div className={styles.cartaoUtilizado}>
+                        <Image
+                          src={
+                            cartoes.find(
+                              (cartao) => cartao.id === lancamento.cartaoId,
+                            )?.bandeira === "visa"
+                              ? "/bandeiras/visa.png"
+                              : "/bandeiras/master.png"
+                          }
+                          width={35}
+                          height={26}
+                          alt="bandeira"
+                        />
+                        <span>
+                          ••••{" "}
+                          {
+                            cartoes.find(
+                              (cartao) => cartao.id === lancamento.cartaoId,
+                            )?.final
+                          }
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <button type="button" className={styles.comprovante}>
+                        <FileText size={11} />
+                        {lancamento.comprovante}
+                      </button>
+                    </td>
+                    <td>
+                      <div className={styles.acoesTabela}>
+                        <button
+                          type="button"
+                          className={styles.editar}
+                          aria-label="Editar lançamento"
+                        >
+                          <Pencil size={12} />
+                        </button>
+                        {excluir && (
+                          <button
+                            type="button"
+                            className={styles.excluir}
+                            aria-label="Excluir lançamento"
+                            onClick={() => excluir(lancamento.id)}
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

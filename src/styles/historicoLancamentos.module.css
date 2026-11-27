@@ -43,7 +43,7 @@
 .tituloHistorico h2 {
   margin: 0;
   color: #172033;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 650;
 }
 
@@ -52,7 +52,7 @@
   border-radius: 10px;
   background: #eff4fa;
   color: #64748b;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -61,7 +61,7 @@
   align-items: center;
   gap: 5px;
   color: #8491a5;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .statusAuditoria span {
@@ -80,11 +80,28 @@
 
 .filtrosHistorico {
   display: grid;
-  grid-template-columns: 120px 120px minmax(140px, 1fr) minmax(160px, 1fr) 118px;
+  grid-template-columns: 110px 110px minmax(110px, 0.8fr) minmax(135px, 0.9fr) minmax(140px, 1fr) 118px;
   align-items: end;
   gap: 8px;
 }
+.filtrosSemCartao {
+  grid-template-columns: 110px 110px minmax(110px, 2fr) minmax(135px, 2fr) auto;
+}
 
+.filtrosSemCartao .acoesFiltro {
+  justify-self: end;
+  width: 230px;
+  display: flex;
+  gap: 8px;
+}
+
+.filtrosSemCartao .botaoFiltrar {
+  flex: 1;
+}
+
+.filtrosSemCartao .botaoLimpar {
+  width: 60px;
+}
 .campoFiltro {
   min-width: 0;
   display: flex;
@@ -94,7 +111,7 @@
 
 .campoFiltro > span {
   color: #536176;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -109,7 +126,7 @@
   background-color: #f9fafc;
   color: #536176;
   font-family: inherit;
-  font-size: 8px;
+  font-size: 10px;
   outline: none;
 }
 
@@ -182,7 +199,7 @@
   height: 29px;
   padding: 0 8px;
   color: #64748b;
-  font-size: 7px;
+  font-size: 9px;
   font-weight: 600;
   text-align: left;
   border-bottom: 1px solid #e8edf3;
@@ -193,7 +210,7 @@
   padding: 4px 8px;
   border-bottom: 1px solid #edf0f4;
   color: #475569;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .tabelaLancamentos tbody tr:last-child td {
@@ -206,7 +223,7 @@
 
 .dataCompra {
   color: #475569 !important;
-  font-size: 8px !important;
+  font-size: 11px !important;
 }
 
 .descricaoLancamento {
@@ -227,7 +244,7 @@
 .solicitante strong,
 .responsavelLancamento strong {
   color: #263449;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -235,7 +252,12 @@
 .solicitante small,
 .responsavelLancamento small {
   color: #94a0b2;
-  font-size: 7px;
+  font-size: 9px;
+}
+
+.responsavelLancamento small strong {
+  font-size: inherit;
+  font-weight: 700;
 }
 
 .iconeCategoria {
@@ -274,7 +296,7 @@
   gap: 5px;
   padding: 4px 7px;
   border-radius: 5px;
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 500;
 }
 
@@ -329,6 +351,7 @@
   font-family: monospace;
   font-weight: 700;
   color: #263449 !important;
+  font-size: 12px !important;
 }
 
 .solicitante {
@@ -338,19 +361,30 @@
 }
 
 .avatarSolicitante {
-  width: 19px;
-  height: 19px;
   flex-shrink: 0;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   background: #eff3f8;
   color: #64748b;
-  font-size: 6px;
+  font-size: 9px;
   font-weight: 600;
 }
+.cartaoUtilizado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 8px;
+}
 
+.cartaoUtilizado img {
+  object-fit: contain;
+}
 .comprovante {
   display: inline-flex;
   align-items: center;
@@ -361,8 +395,16 @@
   background: #f8fbff;
   color: #2563eb;
   font-family: inherit;
-  font-size: 7px;
+  font-size: 11px;
   cursor: pointer;
+  transition: .5s ease;
+}
+
+.comprovante:hover {
+  border: 1px dotted rgba(8, 58, 196, 0.616);
+  background-color: rgb(210, 221, 253);
+  color: rgb(5, 31, 78);
+  font-weight:700;
 }
 
 .acoesTabela {

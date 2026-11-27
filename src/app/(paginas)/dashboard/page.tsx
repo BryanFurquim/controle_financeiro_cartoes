@@ -169,12 +169,15 @@ export default function Dashboard(){
                 </div>
 
                 <div className={styles.acoes}>
+                   
                     <button type="button" className={styles.exportar}>
                         <Download size={14} />Exportar relatorio
                     </button>
-                    <button type="button" className={styles.lancamento}>
-                        <Plus size={14} />Novo lançamento
-                    </button>
+                    <Link href={"/lancamentos/novo"}>
+                        <button type="button" className={styles.lancamento}>
+                            <Plus size={14} />Novo lançamento
+                        </button>
+                    </Link>
                 </div>
             </section>
 

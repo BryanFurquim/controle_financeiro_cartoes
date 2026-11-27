@@ -5,6 +5,7 @@ export type FiltrosLancamentos = {
     dataFinal: string;
     categoria: string;
     solicitante: string;
+    cartaoId: string;
 }
 
 export function converterData(data: string): string {
@@ -25,6 +26,8 @@ export function filtrarLancamentos(lancamentos: Lancamento[], filtros: FiltrosLa
         
         const solicitante = !filtros.solicitante || lancamento.solicitante === filtros.solicitante;
 
-        return dataInicial && dataFinal && categoria && solicitante;
+        const cartao = !filtros.cartaoId || lancamento.cartaoId === filtros.cartaoId;
+
+        return dataInicial && dataFinal && categoria && solicitante && cartao;
     });
 }

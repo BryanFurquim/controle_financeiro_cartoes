@@ -58,10 +58,12 @@ export default async function DetalhesCartao({ params }: PageProps) {
             <ArrowRightLeft size={13} />
             Registrar retirada
           </button>
-          <button className={styles.botaoLancamento}>
-            <CirclePlus size={13} />
-            Novo lançamento
-          </button>
+          <Link href={"/lancamentos/novo"}>
+            <button className={styles.botaoLancamento}>
+              <CirclePlus size={13} />
+              Novo lançamento
+            </button>
+          </Link>
 
         </div>
       </div>
@@ -151,7 +153,7 @@ export default async function DetalhesCartao({ params }: PageProps) {
           </div>
 
         </div>
-        <HistoricoLancamentos lancamentos={lancamentos} responsavel={cartao.responsavel}/>
+        <HistoricoLancamentos lancamentos={lancamentos} responsavel={cartao.responsavel} mostrarFiltroCartao={false}/>
       </section>
     </main>
   );

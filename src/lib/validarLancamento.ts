@@ -3,6 +3,7 @@ type DadosLancamento = {
     categoriaSelecionada: string;
     valorCompra: string;
     dataDespesa: string;
+    estabelecimento:string;
     beneficiarioSelecionado: string;
     finalidade: string;
     saldoDisponivel: number;
@@ -31,6 +32,10 @@ const valor = Number(dados.valorCompra)
 
     if (!dados.dataDespesa) {
     return "Informe a data da despesa."
+    }
+    
+    if(!dados.estabelecimento.trim()){
+        return "Informe o estabelecimento da despesa"
     }
 
     if (!dados.beneficiarioSelecionado) {
