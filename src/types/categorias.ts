@@ -1,11 +1,13 @@
 export type Categoria = {
-    valor: "alimentacao" | "combustivel" | "material" | "hospedagem"
+    valor: string
     nome: string;
 }
 
-export const categorias = [
-    { valor: "alimentacao", nome: "Alimentação"},
-    { valor: "combustivel", nome: "Combustível"},
-    { valor: "material", nome: "Material de escritório"},
-    { valor: "hospedagem", nome: "Hospedagem"}
-]
+export type CategoriaMysql = {
+    id: number;
+    valor: string;
+    nome: string;
+    icone: string;
+    data_registro: string;
+}
+

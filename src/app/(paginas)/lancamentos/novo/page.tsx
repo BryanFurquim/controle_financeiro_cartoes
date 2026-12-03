@@ -16,13 +16,14 @@ import {
   ScrollText,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cartoes } from "../../../../types/cartoes";
-import { categorias } from "../../../../types/categorias";
+import { type CategoriaMysql } from "../../../../types/categorias";
 import styles from "../../../../styles/lancamentos.module.css";
 import { validarLancamento } from "../../../../lib/validarLancamento";
 import Image from "next/image";
 import Comprovante from "../../../../components/comprovantes";
+import { useRouter } from "next/navigation"; 
 
 export default function LancamentosPage() {
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState(cartoes[0].id);
@@ -40,6 +41,30 @@ export default function LancamentosPage() {
   const [mensagemValidacao, setMensagemValidacao] = useState("");
   const [comprovante, setComprovante] = useState<File | null>(null);
   const [estabelecimento, setEstabelecimento] = useState("");
+  const router = useRouter();
+  const [categorias, setCategorias] = useState<CategoriaMysql[]>([]);
+  useEffect(() => {
+    async function buscarCategorias() {
+        try {
+            const resposta = await fetch(
+                "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarCategorias.php"
+            );
+
+            if (!resposta.ok) {
+                throw new Error("Erro ao buscar categorias");
+            }
+
+            const dados: CategoriaMysql[] = await resposta.json();
+
+            setCategorias(dados);
+
+        } catch (erro) {
+            console.error("Erro ao buscar categorias", erro);
+        }
+    }
+
+    buscarCategorias();
+}, []);
 
 
   function validacao() {
@@ -97,6 +122,7 @@ export default function LancamentosPage() {
       return;
     }
     alert("Gasto cadastrado com sucesso")
+    router.push("/lancamentos")
   }
   return (
     <div className={styles.paginaLancamentos}>
@@ -313,8 +339,8 @@ export default function LancamentosPage() {
               <UserRound size={15} />
               <select
                 value={beneficiarioSelecionado}
-                onChange={(event) =>
-                  setBeneficiarioSelecionado(event.target.value)
+                onChange={(evento) =>
+                  setBeneficiarioSelecionado(evento.target.value)
                 }
               >
                 <option value="">Selecione um beneficiário...</option>

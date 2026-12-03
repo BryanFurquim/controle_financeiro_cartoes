@@ -14,7 +14,9 @@ type AdministracaoProps = {
 export default function Administracao({children}: AdministracaoProps) {
 
   const pathname = usePathname();
-  const paginaAtual = pathname === "/cartoes" ? "Cartões" : pathname === "/categorias" ? "Categoria de gastos" : "Usuários do sistema"
+
+  const paginaAtual = pathname.startsWith("/cartoes") ? "Cartões" :
+  pathname.startsWith("/categorias") ? "Categoria de gastos" : "Usuarios do sistema"
 
   return (
     <div className={styles.pagina}>
@@ -55,7 +57,7 @@ export default function Administracao({children}: AdministracaoProps) {
           <span>Cartões</span> <span className={styles.contador}>4</span>
         </Link>
 
-        <Link href="/categorias" className={`${styles.aba} ${pathname === "/categorias" ?styles.abaAtiva : ""}`}>
+        <Link href="/categorias" className={`${styles.aba} ${pathname.startsWith("/categorias") ? styles.abaAtiva : " "}`}>
           <Shapes size={15} /><span>Categoria de gastos</span><span className={styles.contador}>5</span>
         </Link>
 

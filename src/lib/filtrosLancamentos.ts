@@ -9,6 +9,10 @@ export type FiltrosLancamentos = {
 }
 
 export function converterData(data: string): string {
+    if (data.includes("-")) {
+        return data.split(" ")[0];
+    }
+
     const [dia, mes, ano] = data.split("/");
     return `${ano}-${mes}-${dia}`;
 }

@@ -63,6 +63,24 @@ if (!$consultaCartao->fetch()){
     exit;
 }
 
+$consultaCategoria = $pdo->prepare(
+    "SELECT id FROM categorias WHERE valor = :valor"
+);
+
+$consultaCategoria->execute([
+    "valor" => $categoria
+]);
+
+if (!$consultaCategoria->fetch()) {
+    http_response_code(400);
+
+    echo json_encode([
+        "erro" => "A categoria informada não existe."
+    ]);
+
+    exit;
+}
+
 if($comprovante === null) {
     http_response_code(400);
     

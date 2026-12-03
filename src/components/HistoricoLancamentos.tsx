@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Filter,
   TextSearch,
-  Tag,
   FileText,
   Pencil,
   Trash2,
@@ -19,6 +18,8 @@ import {
 } from "../lib/filtrosLancamentos";
 import { cartoes } from "../types/cartoes";
 import Image from "next/image";
+import { type CategoriaMysql } from "../types/categorias";
+import { DynamicIcon, iconNames } from "lucide-react/dynamic";
 
 type HistoricoLancamentosProps = {
   lancamentos: Lancamento[];
@@ -35,16 +36,20 @@ function formatarMoeda(valor: number) {
   });
 }
 
-function formatarData(data: string){
-  const [ dataMes , hora] = data.split(" ")
-  const [ano, mes, dia] = dataMes.split("-")
+function formatarData(data: string) {
+  const [dataMes, hora] = data.split(" ");
+  const [ano, mes, dia] = dataMes.split("-");
 
   return (
     <>
       {`${dia}/${mes}/${ano}`}
-      {hora &&(<>{" - "} <strong>{hora}</strong></>)}
+      {hora && (
+        <>
+          {" - "} <strong>{hora}</strong>
+        </>
+      )}
     </>
-  )
+  );
 }
 
 export default function HistoricoLancamentos({
@@ -61,6 +66,31 @@ export default function HistoricoLancamentos({
     solicitante: "",
     cartaoId: "",
   });
+
+  const [categorias, setCategorias] = useState<CategoriaMysql[]>([]);
+
+  useEffect(() => {
+    async function buscarCategorias() {
+      try {
+        const resposta = await fetch(
+          "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarCategorias.php",
+        );
+
+        if (!resposta.ok) {
+          throw new Error("Erro ao buscar categorias");
+        }
+
+        const dados: CategoriaMysql[] = await resposta.json();
+
+        setCategorias(dados);
+      } catch (erro) {
+        console.error("Erro ao buscar categorias", erro);
+      }
+    }
+
+    buscarCategorias();
+  }, []);
+
   const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosLancamentos>({
     dataInicial: "",
     dataFinal: "",
@@ -78,6 +108,10 @@ export default function HistoricoLancamentos({
     (total, lancamento) => total + lancamento.valor,
     0,
   );
+
+  function buscarCategoria(valor: string) {
+    return categorias.find((categoria) => categoria.valor === valor);
+  }
 
   return (
     <div className={styles.container}>
@@ -135,12 +169,12 @@ export default function HistoricoLancamentos({
               }
             >
               <option value="">Todas as categorias</option>
-              <option value="Alimentação">Alimentação</option>
-              <option value="Combustível">Combustível</option>
-              <option value="Material de escritório">
-                Material de escritório
-              </option>
-              <option value="Hospedagem">Hospedagem</option>
+
+              {categorias.map((categoria) => (
+                <option key={categoria.id} value={categoria.valor}>
+                  {categoria.nome}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -240,12 +274,23 @@ export default function HistoricoLancamentos({
               ) : (
                 lancamentosFiltrados.map((lancamento) => (
                   <tr key={lancamento.id}>
-                    <td className={styles.dataCompra}>{formatarData(lancamento.data)}</td>
+                    <td className={styles.dataCompra}>
+                      {formatarData(lancamento.data)}
+                    </td>
                     <td>
                       <div className={styles.descricaoLancamento}>
                         <div className={styles.iconeCategoria}>
-                          <Tag size={12} />
-                        </div>d
+                          <DynamicIcon
+                            name={
+                              iconNames.find(
+                                (nomeIcone) =>
+                                  nomeIcone ===
+                                  buscarCategoria(lancamento.categoria)?.icone,
+                              ) ?? "tag"
+                            }
+                            size={12}
+                          />
+                        </div>
                         <div>
                           <strong>{lancamento.descricao}</strong>
                           <small>{lancamento.estabelecimento}</small>
@@ -255,7 +300,9 @@ export default function HistoricoLancamentos({
                     <td>
                       <span className={styles.categoria}>
                         {" "}
-                        <span /> {lancamento.categoria}
+                        <span />{" "}
+                        {buscarCategoria(lancamento.categoria)?.nome ??
+                          lancamento.categoria}
                       </span>
                     </td>
 
