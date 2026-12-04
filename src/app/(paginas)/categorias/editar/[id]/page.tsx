@@ -14,6 +14,8 @@ import {
 import { DynamicIcon, iconNames } from "lucide-react/dynamic";
 import styles from "../../../../../styles/lancamentos.module.css";
 import stylesCategorias from "../../../../../styles/categorias.module.css";
+import { validarCategoria } from "../../../../../lib/validarCategoria";
+
 
 export default function EditarCategoria() {
   const params = useParams<{ id: string }>();
@@ -56,16 +58,16 @@ export default function EditarCategoria() {
   async function salvarAlteracoes() {
 
   const nome = nomeCategoria.trim();
+  
+const erro = validarCategoria({
+  nome: nome,
+  icone: iconeCategoria
+});
 
-    if (nome === "") {
-        alert("Informe o nome da categoria.");
-        return;
-    }
-
-    if (iconeCategoria === "") {
-        alert("Selecione um ícone.");
-        return;
-    }
+if (erro !== null) {
+  alert(erro);
+  return;
+}
 
     const dados = new FormData();
 

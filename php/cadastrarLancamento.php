@@ -51,15 +51,44 @@ if (!is_numeric($valor) || $valor <= 0 ) {
 }
 
 $consultaCartao = $pdo->prepare(
-    "SELECT id FROM cartoes WHERE id = :id"
+    "SELECT id, limite FROM cartoes WHERE id = :id"
 );
 
 $consultaCartao->execute(["id" => $cartaoId]);
 
-if (!$consultaCartao->fetch()){
+$cartao = $consultaCartao->fetch(PDO::FETCH_ASSOC);
+if (!$cartao){
     http_response_code(400);
     
     echo json_encode([ "erro" => "O cartão informado não foi cadastrado"]);
+    exit;
+}
+
+$consultaGastos = $pdo->prepare(
+    "SELECT COALESCE(SUM(valor), 0)
+    FROM lancamentos
+    WHERE cartao_id = :id
+    AND MONTH(data_despesa) = MONTH(:dataMes)
+    AND YEAR(data_despesa) = YEAR(:dataAno)"
+);
+
+$consultaGastos->execute([
+    "id" => $cartaoId,
+    "dataMes" => $dataDespesa,
+    "dataAno" => $dataDespesa
+]);
+
+$totalGasto = $consultaGastos->fetchColumn();
+
+$saldoDisponivel = $cartao["limite"] - $totalGasto;
+
+if ($valor > $saldoDisponivel) {
+    http_response_code(400);
+
+    echo json_encode([
+        "erro" => "O valor ultrapassa o saldo disponível do cartão."
+    ]);
+
     exit;
 }
 

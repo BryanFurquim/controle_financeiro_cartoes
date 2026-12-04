@@ -16,7 +16,8 @@ import {
   filtrarLancamentos,
   type FiltrosLancamentos,
 } from "../lib/filtrosLancamentos";
-import { cartoes } from "../types/cartoes";
+import { Cartao } from "../types/cartao";
+import { buscarCartoes } from "../lib/buscarCartoes";
 import Image from "next/image";
 import { type CategoriaMysql } from "../types/categorias";
 import { DynamicIcon, iconNames } from "lucide-react/dynamic";
@@ -68,6 +69,20 @@ export default function HistoricoLancamentos({
   });
 
   const [categorias, setCategorias] = useState<CategoriaMysql[]>([]);
+  const [cartoes, setCartoes] = useState<Cartao[]>([]);
+
+  useEffect(() => {
+  async function carregarCartoes() {
+    try {
+      const dados = await buscarCartoes();
+      setCartoes(dados);
+    } catch (erro) {
+      console.error("Erro ao buscar cartões:", erro);
+    }
+  }
+
+  carregarCartoes();
+}, []);
 
   useEffect(() => {
     async function buscarCategorias() {
@@ -329,26 +344,31 @@ export default function HistoricoLancamentos({
                     </td>
                     <td>
                       <div className={styles.cartaoUtilizado}>
-                        <Image
-                          src={
-                            cartoes.find(
-                              (cartao) => cartao.id === lancamento.cartaoId,
-                            )?.bandeira === "visa"
-                              ? "/bandeiras/visa.png"
-                              : "/bandeiras/master.png"
-                          }
-                          width={35}
-                          height={26}
-                          alt="bandeira"
-                        />
-                        <span>
-                          ••••{" "}
-                          {
-                            cartoes.find(
-                              (cartao) => cartao.id === lancamento.cartaoId,
-                            )?.final
-                          }
-                        </span>
+                        {cartoes.some((cartao) => cartao.id === lancamento.cartaoId) ? (
+    <>
+      <Image
+        src={
+          cartoes.find(
+            (cartao) => cartao.id === lancamento.cartaoId
+          )?.bandeira === "visa"
+            ? "/bandeiras/visa.png"
+            : "/bandeiras/master.png"
+        }
+        width={35}
+        height={26}
+        alt="Bandeira"
+      />
+
+      <span>
+        ••••{" "}
+        {cartoes.find(
+          (cartao) => cartao.id === lancamento.cartaoId
+        )?.final}
+      </span>
+    </>
+  ) : (
+    <span>Cartão indisponível</span>
+  )}
                       </div>
                     </td>
                     <td>

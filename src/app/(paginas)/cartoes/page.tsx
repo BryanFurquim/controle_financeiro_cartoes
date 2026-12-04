@@ -4,64 +4,10 @@ import Image from "next/image"
 import { CreditCard, Wallet, Plus, Pencil, Ban, ShieldCheck} from "lucide-react"
 import Administracao from "../../../components/Administracao"
 import styles from "../../../styles/cartoes.module.css";
+import { useState, useEffect } from "react";
+import { Cartao, CartaoMysql, converterCartao } from "../../../types/cartao";
+import Link from "next/link"
 
-type Cartao = {
-  id: number;
-  final: string;
-  bandeira: "Mastercard" | "Visa" ;
-  responsavel: string;
-  departamento: string;
-  limite: number;
-  saldo:number;
-  status: "Disponível" | "Em uso";
-  bloqueado: boolean;
-}
-const cartoes: Cartao[] = [
-  {
-    id: 1,
-    final: "4587",
-    bandeira: "Mastercard",
-    responsavel: "Eduardo Amaral",
-    departamento: "Compras",
-    limite: 5000,
-    saldo: 3750,
-    status: "Disponível",
-    bloqueado: false,
-  },
-  {
-    id: 2,
-    final: "8912",
-    bandeira: "Visa",
-    responsavel: "Mariana Costa",
-    departamento: "Marketing",
-    limite: 4000,
-    saldo: 2380,
-    status: "Em uso",
-    bloqueado: false,
-  },
-  {
-    id: 3,
-    final: "3140",
-    bandeira: "Visa",
-    responsavel: "Carlos Henrique",
-    departamento: "TI ",
-    limite: 3500,
-    saldo: 2920,
-    status: "Em uso",
-    bloqueado: false,
-  },
-  {
-    id: 4,
-    final: "7621",
-    bandeira: "Mastercard",
-    responsavel: "Beatriz Mendes",
-    departamento: "Diretoria",
-    limite: 2500,
-    saldo: 2500,
-    status: "Disponível",
-    bloqueado: false,
-  },
-];
 
 function moeda(valor: number): string{
   return valor.toLocaleString
@@ -69,6 +15,25 @@ function moeda(valor: number): string{
 }
 
 export default function Cartoes(){
+
+  const [cartoes, setCartoes] = useState<Cartao[]>([]);
+
+useEffect(() => {
+  async function buscarCartoes() {
+    const resposta = await fetch(
+      "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarCartoes.php"
+    );
+
+    const dados: CartaoMysql[] = await resposta.json();
+
+    const dadosConvertidos = dados.map(converterCartao);
+
+    setCartoes(dadosConvertidos);
+  }
+
+  buscarCartoes();
+}, []);
+
   const totalCartoes = cartoes.length;
   const totalLimites = cartoes.reduce((total,cartao) => total + cartao.limite,0)
   return(
@@ -87,9 +52,9 @@ export default function Cartoes(){
               <p>Controle de limites operacionais e responsabilidade fiduciária</p>
             </div>
           </div>
-          <button type="button" className={styles.botaoNovoCard}>
+          <Link href="/cartoes/novo" className={styles.botaoNovoCard}>
             <Plus/> Novo cartão
-          </button>
+          </Link>
         </div>
 
         <div className={styles.tabelaCartoes}>
@@ -118,7 +83,7 @@ export default function Cartoes(){
                   </td>
 
                  <td>
-                    <Image src={cartao.bandeira === "Visa" ? "/bandeiras/visa.png" : "/bandeiras/master.png"} alt={cartao.bandeira} width={55} height={35} className={cartao.bandeira === "Visa" ? styles.Visa : styles.Master}/>
+                    <Image src={cartao.bandeira === "visa" ? "/bandeiras/visa.png" : "/bandeiras/master.png"} alt={cartao.bandeira} width={55} height={35} className={cartao.bandeira === "visa" ? styles.Visa : styles.Master}/>
                 </td>
 
                   <td>
@@ -134,12 +99,12 @@ export default function Cartoes(){
                   </td>
 
                   <td>
-                    <strong className={styles.saldoValor}>{moeda(cartao.saldo)}</strong>
+                    <strong className={styles.saldoValor}>{moeda(cartao.limite - cartao.gasto)}</strong>
                   </td>
 
                   <td>
-                    <span className={`${styles.status} ${cartao.bloqueado ? styles.statusBloqueado: cartao.status === "Disponível" ? styles.statusDisponivel : styles.statusEmUso}`}>
-                      <span className={styles.pontoStatus}/> {cartao.bloqueado ? "Bloqueado" : cartao.status}
+                    <span className={`${styles.status} ${cartao.emUso ? styles.statusEmUso : styles.statusDisponivel}`}>
+                      <span className={styles.pontoStatus}/> {cartao.emUso ? "Em uso" : "Disponível"}
                     </span>
                     
                   </td>

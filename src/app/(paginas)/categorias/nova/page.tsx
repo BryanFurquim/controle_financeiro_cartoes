@@ -8,6 +8,7 @@ import styles from "../../../../styles/lancamentos.module.css";
 import stylesCategorias from "../../../../styles/categorias.module.css";
 import { useRouter } from "next/navigation";
 import { DynamicIcon, iconNames} from "lucide-react/dynamic"
+import { validarCategoria } from "../../../../lib/validarCategoria";
 
 export default function NovaCategoria() {
   const [nomeCategoria, setNomeCategoria] = useState("");
@@ -19,12 +20,17 @@ const [iconeCategoria, setIconeCategoria] = useState<(typeof iconNames)[number]>
   );
 
   async function cadastrarCategoria() {
-    const nome = nomeCategoria.trim();
+const nome = nomeCategoria.trim();
 
-    if (nome === "") {
-      alert("Informe o nome da categoria.");
-      return;
-    }
+const erro = validarCategoria({
+  nome: nome,
+  icone: iconeCategoria
+});
+
+if (erro !== null) {
+  alert(erro);
+  return;
+}
     
     setCadastrando(true);
 

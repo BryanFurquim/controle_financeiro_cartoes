@@ -1,0 +1,46 @@
+import valid from "card-validator";
+
+type DadosCartao = {
+  numeroCartao: string;
+  responsavel: string;
+  departamento: string;
+  limite: string;
+  validade: string;
+};
+
+export function validarCartao(dados: DadosCartao): string | null {
+  const resultado = valid.number(dados.numeroCartao);
+
+  if (!resultado.isValid) {
+    return "Informe um número de cartão válido.";
+  }
+
+  const bandeira = resultado.card?.type;
+
+  if (bandeira !== "visa" && bandeira !== "mastercard") {
+    return "Bandeira do cartão não suportada.";
+  }
+
+  if (dados.responsavel.trim() === "") {
+    return "Informe o responsável pelo cartão.";
+  }
+
+  if (dados.departamento.trim() === "") {
+    return "Informe o departamento.";
+  }
+
+  const limite = Number(dados.limite);
+
+  if (!Number.isFinite(limite) || limite <= 0) {
+    return "Informe um limite mensal válido.";
+  }
+
+  if (
+    dados.validade !== "" &&
+    !valid.expirationDate(dados.validade).isValid
+  ) {
+    return "Informe uma data de validade válida.";
+  }
+
+  return null;
+}

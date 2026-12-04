@@ -4,8 +4,9 @@ import { FileText, ImageIcon, Server, Fuel, ArrowRight, ArrowUp, CircleCheck, Cr
 import type { LucideIcon } from "lucide-react";
 import CartaoFinanceiro from "../../../components/CartaoFinanceiro";
 import Link from "next/link"
-import { cartoes } from "../../../types/cartoes";
-
+import { useState, useEffect } from "react";
+import { Cartao } from "../../../types/cartao";
+import { buscarCartoes } from "../../../lib/buscarCartoes";
 type TipoIndicador = "limite" | "gasto" | "saldo" | "cartoes";
 
 function formatarMoeda(valor: number): string{
@@ -103,6 +104,21 @@ const lancamentosRecentes: LancamentoFinanceiro[] = [
 ]
 
 export default function Dashboard(){
+
+    const [cartoes, setCartoes] = useState<Cartao[]>([]);
+
+useEffect(() => {
+    async function carregarCartoes() {
+        try {
+            const dados = await buscarCartoes();
+            setCartoes(dados);
+        } catch (erro) {
+            console.error("Erro ao buscar cartões:", erro);
+        }
+    }
+
+    carregarCartoes();
+}, []);
 
     const limiteTotal = cartoes.reduce((total, cartao) => total + cartao.limite,0);
     const totalGasto = cartoes.reduce((total, cartao) => total + cartao.gasto,0);

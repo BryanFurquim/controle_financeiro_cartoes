@@ -17,55 +17,80 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { cartoes } from "../../../../types/cartoes";
+import { Cartao } from "../../../../types/cartao";
+import { buscarCartoes } from "../../../../lib/buscarCartoes";
 import { type CategoriaMysql } from "../../../../types/categorias";
 import styles from "../../../../styles/lancamentos.module.css";
 import { validarLancamento } from "../../../../lib/validarLancamento";
 import Image from "next/image";
 import Comprovante from "../../../../components/comprovantes";
-import { useRouter } from "next/navigation"; 
+import { useRouter } from "next/navigation";
 
 export default function LancamentosPage() {
-  const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState(cartoes[0].id);
-  const cartaoSelecionado =
-    cartoes.find((cartao) => cartao.id === cartaoSelecionadoId) ?? cartoes[0];
+  const [cartoes, setCartoes] = useState<Cartao[]>([]);
+  const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState("");
+
+  const cartaoSelecionado = cartoes.find(
+    (cartao) => cartao.id === cartaoSelecionadoId,
+  );
+
   const [beneficiarioSelecionado, setBeneficiarioSelecionado] = useState("");
   const [categoriaSelecionada, setCategoriaSelecionada] = useState("");
   const [dataDespesa, setDataDespesa] = useState("");
   const [valorCompra, setValorCompra] = useState("");
   const [finalidade, setFinalidade] = useState("");
   const valorNumerico = Number(valorCompra);
-  const dentroDoLimite =
-    valorNumerico > 0 &&
-    valorNumerico <= cartaoSelecionado.limite - cartaoSelecionado.gasto;
-  const [mensagemValidacao, setMensagemValidacao] = useState("");
+const dentroDoLimite =
+  cartaoSelecionado !== undefined &&
+  valorNumerico > 0 &&
+  valorNumerico <= cartaoSelecionado.limite - cartaoSelecionado.gasto;  const [mensagemValidacao, setMensagemValidacao] = useState("");
   const [comprovante, setComprovante] = useState<File | null>(null);
   const [estabelecimento, setEstabelecimento] = useState("");
   const router = useRouter();
   const [categorias, setCategorias] = useState<CategoriaMysql[]>([]);
   useEffect(() => {
     async function buscarCategorias() {
-        try {
-            const resposta = await fetch(
-                "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarCategorias.php"
-            );
+      try {
+        const resposta = await fetch(
+          "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarCategorias.php",
+        );
 
-            if (!resposta.ok) {
-                throw new Error("Erro ao buscar categorias");
-            }
-
-            const dados: CategoriaMysql[] = await resposta.json();
-
-            setCategorias(dados);
-
-        } catch (erro) {
-            console.error("Erro ao buscar categorias", erro);
+        if (!resposta.ok) {
+          throw new Error("Erro ao buscar categorias");
         }
+
+        const dados: CategoriaMysql[] = await resposta.json();
+
+        setCategorias(dados);
+      } catch (erro) {
+        console.error("Erro ao buscar categorias", erro);
+      }
     }
 
     buscarCategorias();
-}, []);
+  }, []);
 
+  useEffect(() => {
+    async function carregarCartoes() {
+      try {
+        const dados = await buscarCartoes();
+
+        setCartoes(dados);
+
+        if (dados.length > 0) {
+          setCartaoSelecionadoId(dados[0].id);
+        }
+      } catch (erro) {
+        console.error("Erro ao buscar cartões:", erro);
+      }
+    }
+
+    carregarCartoes();
+  }, []);
+
+  if (!cartaoSelecionado) {
+  return <p>Aguardando cartões disponíveis...</p>;
+  }
 
   function validacao() {
     const erro = validarLancamento({
@@ -85,7 +110,7 @@ export default function LancamentosPage() {
   }
 
   async function enviarLancamento() {
-    console.log("Clique no botão ")
+    console.log("Clique no botão ");
     const formularioValido = validacao();
     if (!formularioValido) {
       return;
@@ -97,12 +122,12 @@ export default function LancamentosPage() {
     dados.append("categoria", categoriaSelecionada);
     dados.append("valor", valorCompra);
     dados.append("data_despesa", dataDespesa);
-    
-    const [solicitante, departamento] = beneficiarioSelecionado.split("—")
-    dados.append("solicitante", solicitante)
-    dados.append("departamento", departamento)
-    dados.append("finalidade", finalidade)
-    dados.append("estabelecimento", estabelecimento)
+
+    const [solicitante, departamento] = beneficiarioSelecionado.split("—");
+    dados.append("solicitante", solicitante);
+    dados.append("departamento", departamento);
+    dados.append("finalidade", finalidade);
+    dados.append("estabelecimento", estabelecimento);
 
     if (comprovante) {
       dados.append("comprovante", comprovante);
@@ -118,11 +143,11 @@ export default function LancamentosPage() {
 
     const resultado = await resposta.json();
     if (!resposta.ok) {
-      alert("Não foi possível cadastrar o gasto")
+      alert("Não foi possível cadastrar o gasto");
       return;
     }
-    alert("Gasto cadastrado com sucesso")
-    router.push("/lancamentos")
+    alert("Gasto cadastrado com sucesso");
+    router.push("/lancamentos");
   }
   return (
     <div className={styles.paginaLancamentos}>
@@ -133,9 +158,9 @@ export default function LancamentosPage() {
         </Link>
         <ChevronRight size={13} />
 
-        <Link href="/lancamentos"> 
-        <ScrollText size={14}/>
-        Lançamentos
+        <Link href="/lancamentos">
+          <ScrollText size={14} />
+          Lançamentos
         </Link>
         <ChevronRight size={13} />
 
@@ -311,7 +336,9 @@ export default function LancamentosPage() {
               <small>Conforme cupom fiscal</small>
             </div>
             <div className={styles.caixa}>
-              <label>Estabelecimento <span>*</span> </label>
+              <label>
+                Estabelecimento <span>*</span>{" "}
+              </label>
 
               <div className={styles.caixaInput}>
                 <input

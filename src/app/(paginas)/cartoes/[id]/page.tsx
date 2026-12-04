@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Utensils, Fuel, Printer, BedDouble, Pencil, Trash2, FileText, ChevronLeft, LayoutDashboard, ChevronRight, ShieldCheck, CalendarDays, CreditCard, Wallet, Download, ArrowRightLeft, CirclePlus, Filter, TextSearch, CircleCheck, CalendarSync, User} from "lucide-react";
-import { cartoes } from "../../../../types/cartoes";
 import Card from "../../../../components/card";
 import styles from "../../../../styles/detalhesCartao.module.css";
-import { lancamentos } from "../../../../types/lancamento";
 import HistoricoLancamentos from "../../../../components/HistoricoLancamentos";
+import { buscarCartoes } from "../../../../lib/buscarCartoes";
+import { LancamentoMysql, converterLancamento } from "../../../../types/lancamento";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -21,20 +21,44 @@ function formatarMoeda(valor: number) {
 export default async function DetalhesCartao({ params }: PageProps) {
   const { id } = await params;
 
+  const cartoes = await buscarCartoes();
   const cartao = cartoes.find((item) => item.id === id);
 
   if (!cartao) {
     notFound();
   }
+  
+  const resposta = await fetch(
+  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarLancamentos.php",
+  { cache: "no-store" }
+);
+
+if (!resposta.ok) {
+  throw new Error("Erro ao buscar lançamentos");
+}
+
+const dados: LancamentoMysql[] = await resposta.json();
+
+const lancamentos = dados.map(converterLancamento).filter((lancamento) => lancamento.cartaoId === id);
 
   const saldoDisponivel = cartao.limite - cartao.gasto;
   const percentualUtilizado =cartao.limite > 0 ? (cartao.gasto / cartao.limite) * 100 : 0;
   const percentualLivre = 100 - percentualUtilizado;
 
-  const totalLancamentos = lancamentos.reduce(
-    (total, lancamento) => total + lancamento.valor,
-    0,
-  );
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mes = hoje.getMonth();
+
+  const inicioCiclo = new Date(ano, mes, 1);
+  const fimCiclo = new Date(ano, mes + 1, 0);
+  const proximaRenovacao = new Date(ano, mes + 1, 1);
+
+  const lancamentosDoMes = lancamentos.filter((lancamento) => {
+  const [anoDespesa, mesDespesa] = lancamento.data.split("-");
+
+  return Number(anoDespesa) === ano &&
+    Number(mesDespesa) === mes + 1;
+});
 
   return (
 
