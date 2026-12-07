@@ -8,6 +8,7 @@ type DadosLancamento = {
     finalidade: string;
     saldoDisponivel: number;
     comprovante: File | null;
+    comprovanteAtual?: string | null;
 }
 
 export function validarLancamento(dados: DadosLancamento): string | null {
@@ -49,7 +50,7 @@ const valor = Number(dados.valorCompra)
     if (valor > dados.saldoDisponivel) {
         return "O valor digitado é maior que o disponível no cartão " 
     }
-    if (!dados.comprovante){
+    if (!dados.comprovante && !dados.comprovanteAtual){
         return "Anexe um comprovante fiscal para cadastrar o gasto"
     }
 

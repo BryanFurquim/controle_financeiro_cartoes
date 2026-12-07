@@ -12,29 +12,87 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 
 require_once "conexao.php";
 
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405);
+    echo json_encode(["erro" => "Método não permitido"]);
+    exit;
+}
+
 try {
     $dados = json_decode(file_get_contents("php://input"), true);
 
-    $id = $dados["id"] ?? null;
+    $id = filter_var(
+        $dados["id"] ?? null,
+        FILTER_VALIDATE_INT
+    );
 
-    if (!$id || !filter_var($id, FILTER_VALIDATE_INT)) {
+    if (!$id || $id <= 0) {
         http_response_code(400);
         echo json_encode(["erro" => "ID inválido"]);
         exit;
     }
 
-    $consulta = $pdo->prepare("DELETE FROM lancamentos WHERE id = :id");
+    $consulta = $pdo->prepare(
+        "SELECT comprovante FROM lancamentos WHERE id = :id"
+    );
+
     $consulta->execute(["id" => $id]);
 
-    if ($consulta->rowCount() === 0) {
+    $lancamento = $consulta->fetch(PDO::FETCH_ASSOC);
+
+    if (!$lancamento) {
         http_response_code(404);
         echo json_encode(["erro" => "Lançamento não encontrado"]);
         exit;
     }
 
-    echo json_encode(["sucesso" => true]);
+    $excluir = $pdo->prepare(
+        "DELETE FROM lancamentos WHERE id = :id"
+    );
+
+    $excluir->execute(["id" => $id]);
+
+    if ($excluir->rowCount() === 0) {
+        http_response_code(404);
+        echo json_encode(["erro" => "Lançamento não encontrado"]);
+        exit;
+    }
+
+    $comprovante = $lancamento["comprovante"];
+
+    if (!empty($comprovante)) {
+
+        $consultaComprovante = $pdo->prepare(
+            "SELECT COUNT(*) FROM lancamentos
+            WHERE comprovante = :comprovante"
+        );
+
+        $consultaComprovante->execute([
+            "comprovante" => $comprovante
+        ]);
+
+        $totalVinculos = $consultaComprovante->fetchColumn();
+
+        if ($totalVinculos == 0) {
+            $caminhoArquivo = __DIR__ . "/uploads/" . basename($comprovante);
+
+            if (is_file($caminhoArquivo)) {
+                if (!unlink($caminhoArquivo)) {
+                    error_log("Não foi possível excluir o comprovante.");
+                }
+            }
+        }
+    }
+
+    echo json_encode([
+        "sucesso" => true,
+        "mensagem" => "Lançamento excluído com sucesso"
+    ]);
 
 } catch (PDOException $erro) {
     http_response_code(500);
-    echo json_encode(["erro" => "Erro ao excluir lançamento"]);
+
+    echo json_encode([
+        "erro" => "Erro ao excluir lançamento"
+    ]);
 }

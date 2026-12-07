@@ -21,6 +21,7 @@ import { buscarCartoes } from "../lib/buscarCartoes";
 import Image from "next/image";
 import { type CategoriaMysql } from "../types/categorias";
 import { DynamicIcon, iconNames } from "lucide-react/dynamic";
+import Link from "next/link";
 
 type HistoricoLancamentosProps = {
   lancamentos: Lancamento[];
@@ -372,20 +373,25 @@ export default function HistoricoLancamentos({
                       </div>
                     </td>
                     <td>
-                      <button type="button" className={styles.comprovante}>
+                      <a
+                        href={`http://localhost/controle_financeiro/controle_financeiro_cartoes/php/uploads/${encodeURIComponent(lancamento.comprovante)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.comprovante}
+                        >
                         <FileText size={11} />
                         {lancamento.comprovante}
-                      </button>
+                      </a>
                     </td>
                     <td>
                       <div className={styles.acoesTabela}>
-                        <button
-                          type="button"
+                        <Link
+                          href={`/lancamentos/editar/${lancamento.id}`}
                           className={styles.editar}
-                          aria-label="Editar lançamento"
+                          
                         >
                           <Pencil size={12} />
-                        </button>
+                        </Link>
                         {excluir && (
                           <button
                             type="button"

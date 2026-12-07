@@ -117,13 +117,16 @@ if($comprovante === null) {
     exit;
 }
 
-if($comprovante["error"] !== UPLOAD_ERR_OK){
+if ($comprovante["error"] !== UPLOAD_ERR_OK) {
     http_response_code(400);
 
-    echo json_encode(["erro" => "Erro ao receber o comprovante"]);
+    echo json_encode([
+        "erro" => "Erro ao receber o comprovante",
+        "codigo" => $comprovante["error"]
+    ]);
+
     exit;
 }
-
 $tamanhoMaximo = 10 * 1024 * 1024;
 
 if ($comprovante["size"] > $tamanhoMaximo){
@@ -148,7 +151,7 @@ $extensoesPermitidas = ["application/pdf" => "pdf", "image/jpeg" => "jpg" , "ima
 
 $extensao = $extensoesPermitidas[$tipoArquivo];
  
-$nomeArquivo = basename($comprovante["name"]);
+$nomeArquivo = bin2hex(random_bytes(16)) . "." . $extensao;
 
 $caminhoDestino = __DIR__ . "/uploads/" . $nomeArquivo;
 
@@ -198,8 +201,20 @@ try{
 
     echo json_encode(["sucesso" => true, "mensagem" => "Lançamento cadastrado com sucesso"]);
     exit;
-} catch(PDOException $erro){
+} catch (PDOException $erro) {
+
+    if (is_file($caminhoDestino)) {
+        if (!unlink($caminhoDestino)) {
+            error_log("Não foi possível remover o comprovante.");
+        }
+    }
+
+    error_log($erro->getMessage());
+
     http_response_code(500);
-    echo json_encode(["erro" => $erro->getMessage()]);
+
+    echo json_encode([
+        "erro" => $erro->getMessage()
+    ]);
     exit;
 }

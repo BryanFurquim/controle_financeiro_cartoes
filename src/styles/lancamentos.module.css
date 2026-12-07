@@ -744,3 +744,18 @@
   font-weight: 500;
   text-decoration: none;
 }
+
+.botaoVisibilidadeSenha {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #64708a;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.botaoVisibilidadeSenha:hover {
+  color: #123da9;
+}
