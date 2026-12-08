@@ -113,9 +113,9 @@ useEffect(() => {
 
                     <div className={styles.acoes}>
 
-                      <button className={`${styles.botaoAcao} ${styles.editar}`}>
+                      <Link  className={`${styles.botaoAcao} ${styles.editar}`} href={`/cartoes/editar/${cartao.id}`}>
                         <Pencil size={14}/>
-                      </button>
+                      </Link >
 
                       <button className={`${styles.botaoAcao} ${styles.bloquear}`}>
                         <Ban size={14}/>

@@ -1,15 +1,18 @@
 import valid from "card-validator";
 
 type DadosCartao = {
-  numeroCartao: string;
+  numeroCartao?: string;
   responsavel: string;
   departamento: string;
   limite: string;
   validade: string;
+  editando?: boolean;
 };
 
 export function validarCartao(dados: DadosCartao): string | null {
-  const resultado = valid.number(dados.numeroCartao);
+
+  if (!dados.editando) {
+  const resultado = valid.number(dados.numeroCartao ?? "");
 
   if (!resultado.isValid) {
     return "Informe um número de cartão válido.";
@@ -19,6 +22,7 @@ export function validarCartao(dados: DadosCartao): string | null {
 
   if (bandeira !== "visa" && bandeira !== "mastercard") {
     return "Bandeira do cartão não suportada.";
+  }
   }
 
   if (dados.responsavel.trim() === "") {
