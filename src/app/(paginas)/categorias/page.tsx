@@ -17,7 +17,6 @@ function formatarData(data: string) {
 
 export default function Categorias() {
   const [categorias, setCategorias] = useState<CategoriaMysql[]>([]);
-  const [nomeNovaCategoria, setNomeNovaCategoria] = useState("");
 
   useEffect(() => {
     async function buscarCategorias() {
@@ -71,6 +70,8 @@ export default function Categorias() {
       setCategorias((categoriasAtuais) =>
         categoriasAtuais.filter((categoria) => categoria.id !== id),
       );
+
+      window.dispatchEvent(new Event("atualizarAdministracao"));
     } catch (erro) {
       console.error("Erro ao excluir categoria", erro);
       alert("Não foi possível excluir a categoria.");

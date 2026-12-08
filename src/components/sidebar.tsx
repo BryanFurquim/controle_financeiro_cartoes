@@ -2,13 +2,22 @@
 import Link from "next/link";
 import Image from "next/image"
 import { usePathname } from "next/navigation";
-import {LayoutDashboard,CreditCard,ScrollText,Shapes,Users,LogOut,Settings2, ChevronDown} from "lucide-react";
-
+import {
+  LayoutDashboard,
+  CreditCard,
+  ScrollText,
+  Shapes,
+  Users,
+  LogOut,
+  Settings2,
+  ChevronDown,
+  ArrowRightLeft,
+} from "lucide-react";
 import styles from "../styles/sidebar.module.css";
 import {  useState } from "react";
 
 const menu = [
-  { 
+  {
     label: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
@@ -17,6 +26,11 @@ const menu = [
     label: "Lançamentos",
     href: "/lancamentos",
     icon: ScrollText,
+  },
+  {
+    label: "Histórico de Retiradas",
+    href: "/retiradas",
+    icon: ArrowRightLeft,
   },
 ];
 

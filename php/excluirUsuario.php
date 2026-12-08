@@ -53,8 +53,27 @@ try {
 
         exit;
     }
-    
-            $excluir = $pdo->prepare(
+
+    $consulta = $pdo->prepare("
+        SELECT COUNT(*) FROM retiradas_cartoes
+        WHERE usuario_id = :id
+    ");
+
+    $consulta->execute([
+        "id" => $id
+    ]);
+
+    if ($consulta->fetchColumn() > 0) {
+        http_response_code(409);
+
+        echo json_encode([
+            "erro" => "Não é possível excluir um usuário com histórico de retiradas."
+        ], JSON_UNESCAPED_UNICODE);
+
+        exit;
+    }
+
+    $excluir = $pdo->prepare(
         "DELETE FROM usuarios WHERE id = :id"
     );
 
@@ -62,7 +81,17 @@ try {
         "id" => $id
     ]);
 
-        if ($usuario["fotoPerfil"] !== null) {
+    if ($excluir->rowCount() === 0) {
+        http_response_code(404);
+
+        echo json_encode([
+            "erro" => "Usuário não encontrado."
+        ]);
+
+        exit;
+    }
+
+    if ($usuario["fotoPerfil"] !== null) {
         $caminhoFoto = __DIR__ . "/fotosPerfil/" . basename($usuario["fotoPerfil"]);
 
         if (is_file($caminhoFoto)) {
@@ -70,20 +99,30 @@ try {
                 error_log("Não foi possível excluir a foto de perfil.");
             }
         }
-    }     http_response_code(200);
+    }
+
+    http_response_code(200);
 
     echo json_encode([
         "sucesso" => true,
         "mensagem" => "Usuário excluído com sucesso."
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
 
 } catch (PDOException $erro) {
+
+    if (($erro->errorInfo[1] ?? null) == 1451) {
+        http_response_code(409);
+
+        echo json_encode([
+            "erro" => "O usuário possui registros vinculados e não pode ser excluído."
+        ], JSON_UNESCAPED_UNICODE);
+
+        exit;
+    }
 
     http_response_code(500);
 
     echo json_encode([
         "erro" => "Não foi possível excluir o usuário."
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
 }
-    
-    

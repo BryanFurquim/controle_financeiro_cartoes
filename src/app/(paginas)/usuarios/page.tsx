@@ -98,6 +98,10 @@ export default function Usuarios() {
         usuariosAtuais.filter((usuario) => usuario.id !== id)
       );
 
+      window.dispatchEvent(new Event("atualizarAdministracao"));
+
+      alert("Usuário excluído com sucesso!");
+
       alert("Usuário excluído com sucesso!");
 
     } catch (erro) {
