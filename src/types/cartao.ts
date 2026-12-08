@@ -9,6 +9,7 @@ export type Cartao = {
   validade: string;
   emUso: boolean;
   retiradoPor?: string;
+  retiradaId?: number;
 };
 
 export type CartaoMysql = {
@@ -21,6 +22,8 @@ export type CartaoMysql = {
   validade: string | null;
   em_uso: number;
   gasto: string;
+  retirada_id: number | null;
+  retirado_por: string | null;
 };
 
 export function converterCartao(cartao: CartaoMysql): Cartao {
@@ -33,6 +36,8 @@ export function converterCartao(cartao: CartaoMysql): Cartao {
     limite: Number(cartao.limite),
     gasto: Number(cartao.gasto),
     validade: cartao.validade ?? "",
-    emUso: cartao.em_uso === 1,
+    emUso: Number(cartao.em_uso) === 1,
+    retiradaId: cartao.retirada_id ?? undefined,
+    retiradoPor: cartao.retirado_por ?? undefined,
   };
 }
