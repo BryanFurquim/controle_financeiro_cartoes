@@ -19,11 +19,7 @@ import Card from "../../../../components/card";
 import styles from "../../../../styles/detalhesCartao.module.css";
 import HistoricoLancamentos from "../../../../components/HistoricoLancamentos";
 import { buscarCartoes } from "../../../../lib/buscarCartoes";
-
-import {
-  LancamentoMysql,
-  converterLancamento,
-} from "../../../../types/lancamento";
+import { buscarLancamentos } from "../../../../lib/buscarLancamentos";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -47,29 +43,37 @@ export default async function DetalhesCartao({ params }: PageProps) {
     notFound();
   }
 
-  const resposta = await fetch(
-    "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarLancamentos.php",
-    { cache: "no-store" },
+  const todosLancamentos = await buscarLancamentos();
+
+  const lancamentos = todosLancamentos.filter(
+    (lancamento) => lancamento.cartaoId === id,
   );
 
-  if (!resposta.ok) {
-    throw new Error("Erro ao buscar lançamentos");
-  }
+  const hoje = new Date();
 
-  const dados: LancamentoMysql[] = await resposta.json();
+  const inicioCiclo = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
 
-  const lancamentos = dados
-    .map(converterLancamento)
-    .filter((lancamento) => lancamento.cartaoId === id);
+  const fimCiclo = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+
+  const proximaRenovacao = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1);
+
+  const mesAtual = `${hoje.getFullYear()}-${String(
+    hoje.getMonth() + 1,
+  ).padStart(2, "0")}`;
+
+  const lancamentosDoCiclo = lancamentos.filter((lancamento) =>
+    lancamento.data.startsWith(mesAtual),
+  );
 
   const saldoDisponivel = cartao.limite - cartao.gasto;
 
   const percentualUtilizado =
-    cartao.limite > 0
-      ? (cartao.gasto / cartao.limite) * 100
-      : 0;
+    cartao.limite > 0 ? (cartao.gasto / cartao.limite) * 100 : 0;
 
-  const percentualLivre = 100 - percentualUtilizado;
+  const percentualLivre =
+    cartao.limite > 0 ? (saldoDisponivel / cartao.limite) * 100 : 0;
+
+  const percentualBarra = Math.min(100, Math.max(0, percentualUtilizado));
 
   return (
     <main className={styles.paginaCartao}>
@@ -90,15 +94,9 @@ export default async function DetalhesCartao({ params }: PageProps) {
           <ChevronRight size={13} />
 
           <span className={styles.flexCaminho}>
-            <CreditCard
-              className={styles.iconeAzul}
-              size={13}
-            />
-
-            {cartao.bandeira === "mastercard"
-              ? "Mastercard"
-              : "Visa"}{" "}
-            •••• {cartao.final}
+            <CreditCard className={styles.iconeAzul} size={13} />
+            {cartao.bandeira === "mastercard" ? "Mastercard" : "Visa"} •••• ••••{" "}
+            {cartao.final}
           </span>
         </nav>
 
@@ -114,15 +112,10 @@ export default async function DetalhesCartao({ params }: PageProps) {
           >
             <ArrowRightLeft size={13} />
 
-            {cartao.emUso
-              ? "Registrar devolução"
-              : "Registrar retirada"}
+            {cartao.emUso ? "Registrar devolução" : "Registrar retirada"}
           </Link>
 
-          <Link
-            href="/lancamentos/novo"
-            className={styles.botaoLancamento}
-          >
+          <Link href="/lancamentos/novo" className={styles.botaoLancamento}>
             <CirclePlus size={13} />
             Novo lançamento
           </Link>
@@ -142,7 +135,7 @@ export default async function DetalhesCartao({ params }: PageProps) {
                   {cartao.bandeira === "mastercard"
                     ? "Mastercard Corporativo "
                     : "Visa Corporativo "}
-                  • • • • {cartao.final}
+                  •••• •••• {cartao.final}
                 </h1>
 
                 <span
@@ -152,18 +145,14 @@ export default async function DetalhesCartao({ params }: PageProps) {
                 >
                   <span className={styles.ponto} />
 
-                  {cartao.emUso
-                    ? "Em uso"
-                    : "Disponível na Tesouraria"}
+                  {cartao.emUso ? "Em uso" : "Disponível na Tesouraria"}
                 </span>
               </div>
 
               <div className={styles.infoCartao}>
                 <span>
                   <User size={13} />
-
                   Responsável:{" "}
-
                   <strong>
                     {cartao.responsavel} ({cartao.departamento})
                   </strong>
@@ -172,21 +161,21 @@ export default async function DetalhesCartao({ params }: PageProps) {
                 {cartao.emUso && (
                   <span>
                     <ArrowRightLeft size={13} />
-
                     Retirado por:{" "}
-
-                    <strong>
-                      {cartao.retiradoPor ?? "Não identificado"}
-                    </strong>
+                    <strong>{cartao.retiradoPor ?? "Não identificado"}</strong>
                   </span>
                 )}
 
                 <span>
                   <CalendarDays size={13} />
-
                   Ciclo Atual:{" "}
-
-                  <strong>01/10 a 31/10/2026</strong>
+                  <strong>
+                    {inicioCiclo.toLocaleDateString("pt-BR", {
+                      day: "2-digit",
+                      month: "2-digit",
+                    })}{" "}
+                    a {fimCiclo.toLocaleDateString("pt-BR")}
+                  </strong>
                 </span>
               </div>
             </div>
@@ -207,13 +196,11 @@ export default async function DetalhesCartao({ params }: PageProps) {
                 </div>
               </div>
 
-              <strong>
-                {formatarMoeda(cartao.limite)}
-              </strong>
+              <strong>{formatarMoeda(cartao.limite)}</strong>
 
               <small>
                 <CalendarSync size={10} />
-                Renova em 01/11/2026
+                Renova em {proximaRenovacao.toLocaleDateString("pt-BR")}
               </small>
             </div>
 
@@ -232,11 +219,9 @@ export default async function DetalhesCartao({ params }: PageProps) {
 
               <div className={styles.infoCartao}>
                 <small className={styles.flexAzul}>
-                  {percentualUtilizado.toFixed(1)}% do limite
-                  comprometido{" "}
-
+                  {percentualUtilizado.toFixed(1)}% do limite comprometido{" "}
                   <span className={styles.azul}>
-                    {lancamentos.length} lançamentos
+                    {lancamentosDoCiclo.length} lançamentos
                   </span>
                 </small>
               </div>
@@ -251,31 +236,24 @@ export default async function DetalhesCartao({ params }: PageProps) {
                 </span>
               </div>
 
-              <strong>
-                {formatarMoeda(saldoDisponivel)}
-              </strong>
+              <strong>{formatarMoeda(saldoDisponivel)}</strong>
 
               <small>
-                <CircleCheck
-                  className={styles.check}
-                  size={10}
-                />
+                <CircleCheck className={styles.check} size={10} />
 
-                Liberado para novas requisições
+                {saldoDisponivel > 0
+                  ? "Saldo disponível no ciclo atual"
+                  : "Sem saldo disponível no ciclo"}
               </small>
             </div>
           </div>
 
           <div className={styles.consumo}>
             <div className={styles.textoConsumo}>
-              <span>
-                Consumo operacional do limite aprovado
-              </span>
+              <span>Consumo operacional do limite aprovado</span>
 
               <div>
-                <strong>
-                  {percentualUtilizado.toFixed(1)}%
-                </strong>
+                <strong>{percentualUtilizado.toFixed(1)}%</strong>
 
                 <small>
                   ({formatarMoeda(cartao.gasto)} de{" "}
@@ -288,7 +266,7 @@ export default async function DetalhesCartao({ params }: PageProps) {
               <div
                 className={styles.preenchimento}
                 style={{
-                  width: `${percentualUtilizado.toFixed(1)}%`,
+                  width: `${percentualBarra}%`,
                 }}
               />
             </div>

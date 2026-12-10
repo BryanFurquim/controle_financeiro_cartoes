@@ -49,9 +49,13 @@ if (!preg_match('/^[0-9]{1,8}(\.[0-9]{1,2})?$/', $limite) || $limite <= 0) {
     exit;
 }
 
-if ($validade !== "" && !preg_match('/^(0[1-9]|1[0-2])\/[0-9]{2}$/', $validade)) {
+if (empty($validade) || !preg_match('/^(0[1-9]|1[0-2])\/[0-9]{2}$/D', $validade)) {
     http_response_code(400);
-    echo json_encode(["erro" => "Validade inválida."]);
+
+    echo json_encode([
+        "erro" => "Informe uma validade válida no formato MM/AA."
+    ]);
+
     exit;
 }
 

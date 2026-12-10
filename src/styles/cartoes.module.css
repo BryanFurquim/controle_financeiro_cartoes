@@ -445,3 +445,9 @@
   font-size: 9px;
 }
 
+.estadoTabela {
+  text-align: center;
+  padding: 32px !important;
+  color: #64748b;
+  font-size: 13px;
+}

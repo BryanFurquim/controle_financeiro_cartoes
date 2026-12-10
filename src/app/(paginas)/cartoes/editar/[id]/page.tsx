@@ -14,6 +14,9 @@ import styles from "../../../../../styles/lancamentos.module.css";
 import { useRouter, useParams } from "next/navigation";
 import { Cartao } from "../../../../../types/cartao";
 import { buscarCartoes } from "../../../../../lib/buscarCartoes";
+import EstadoCarregamento from "@/src/components/EstadoCarregamento";
+import EstadoErro from "@/src/components/EstadoErro";
+import { formatarValidade } from "@/src/lib/formatarValidade";
 
 export default function EditarCartao() {
   const params = useParams<{ id: string }>();
@@ -112,13 +115,22 @@ export default function EditarCartao() {
   }
 
   if (carregando) {
-    return <p>Carregando cartão...</p>;
+    return (
+      <EstadoCarregamento
+        titulo="Carregando cartão..."
+        descricao="Aguarde enquanto buscamos os dados do cartão."
+      />
+    );
   }
 
   if (erroBusca || !cartao) {
-    return <p>{erroBusca || "Cartão não encontrado."}</p>;
+    return (
+      <EstadoErro
+        titulo={erroBusca || "Cartão não encontrado."}
+        mostrarBotaoVoltar={false}
+      />
+    );
   }
-
   return (
     <div className={styles.paginaLancamentos}>
       <nav className={styles.caminho}>
@@ -239,9 +251,8 @@ export default function EditarCartao() {
                 placeholder="MM/AA"
                 maxLength={5}
                 value={validade}
-                onChange={(evento) => {
-                  setValidade(evento.target.value);
-                }}
+                onChange={(e) => setValidade(formatarValidade(e.target.value))}
+                required
               />
             </div>
           </div>

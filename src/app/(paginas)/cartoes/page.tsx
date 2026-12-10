@@ -13,8 +13,11 @@ import {
 import Administracao from "../../../components/Administracao";
 import styles from "../../../styles/cartoes.module.css";
 import { useState, useEffect } from "react";
-import { Cartao, CartaoMysql, converterCartao } from "../../../types/cartao";
+import type { Cartao } from "../../../types/cartao";
+import { buscarCartoes } from "../../../lib/buscarCartoes";
 import Link from "next/link";
+import EstadoCarregamento from "../../../components/EstadoCarregamento";
+import EstadoErro from "../../../components/EstadoErro";
 
 const api =
   "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
@@ -29,31 +32,42 @@ function moeda(valor: number): string {
 export default function Cartoes() {
   const [cartoes, setCartoes] = useState<Cartao[]>([]);
   const [excluindo, setExcluindo] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
-    async function buscarCartoes() {
-      try {
-        const resposta = await fetch(`${api}/listarCartoes.php`, {
-          cache: "no-store",
-        });
+    let ativo = true;
 
-        if (!resposta.ok) {
-          throw new Error("Erro ao buscar cartões.");
-        }
+    buscarCartoes()
+      .then((dados) => {
+        if (!ativo) return;
 
-        const dados: CartaoMysql[] = await resposta.json();
+        setCartoes(dados);
+        setErro("");
+      })
+      .catch((erro) => {
+        if (!ativo) return;
 
-        const dadosConvertidos = dados.map(converterCartao);
-
-        setCartoes(dadosConvertidos);
-      } catch (erro) {
         console.error("Erro ao buscar cartões:", erro);
-        alert("Não foi possível carregar os cartões.");
-      }
-    }
+        setErro("Não foi possível carregar os cartões.");
+      })
+      .finally(() => {
+        if (ativo) {
+          setCarregando(false);
+        }
+      });
 
-    buscarCartoes();
-  }, []);
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
+
+  function tentarNovamente() {
+    setCarregando(true);
+    setErro("");
+    setTentativa((anterior) => anterior + 1);
+  }
 
   async function excluirCartao(cartao: Cartao) {
     if (excluindo) {
@@ -149,96 +163,126 @@ export default function Cartoes() {
             </thead>
 
             <tbody>
-              {cartoes.map((cartao) => (
-                <tr key={cartao.id}>
-                  <td>
-                    <div className={styles.identificacaoCartao}>
-                      <CreditCard
-                        className={styles.iconeCartaoLinha}
-                        size={14}
-                      />
-
-                      <span className={styles.marcadoresCartao}>••••</span>
-
-                      <strong>{cartao.final}</strong>
-                    </div>
-                  </td>
-
-                  <td>
-                    <Image
-                      src={
-                        cartao.bandeira === "visa"
-                          ? "/bandeiras/visa.png"
-                          : "/bandeiras/master.png"
-                      }
-                      alt={cartao.bandeira}
-                      width={55}
-                      height={35}
-                      className={
-                        cartao.bandeira === "visa" ? styles.Visa : styles.Master
-                      }
+              {carregando ? (
+                <tr>
+                  <td colSpan={8}>
+                    <EstadoCarregamento
+                      titulo="Carregando cartões..."
+                      descricao="Aguarde enquanto buscamos os cartões cadastrados."
                     />
                   </td>
-
-                  <td>
-                    <span className={styles.responsavel}>
-                      {cartao.responsavel}
-                    </span>
-                  </td>
-
-                  <td>
-                    <span className={styles.departamento}>
-                      {cartao.departamento}
-                    </span>
-                  </td>
-
-                  <td className={styles.valor}>{moeda(cartao.limite)}</td>
-
-                  <td>
-                    <strong className={styles.saldoValor}>
-                      {moeda(cartao.limite - cartao.gasto)}
-                    </strong>
-                  </td>
-
-                  <td>
-                    <span
-                      className={`${styles.status} ${
-                        cartao.emUso
-                          ? styles.statusEmUso
-                          : styles.statusDisponivel
-                      }`}
-                    >
-                      <span className={styles.pontoStatus} />
-
-                      {cartao.emUso ? "Em uso" : "Disponível"}
-                    </span>
-                  </td>
-
-                  <td>
-                    <div className={styles.acoes}>
-                      <Link
-                        className={`${styles.botaoAcao} ${styles.editar}`}
-                        href={`/cartoes/editar/${cartao.id}`}
-                        aria-label="Editar cartão"
-                        title="Editar cartão"
-                      >
-                        <Pencil size={14} />
-                      </Link>
-
-                      <button
-                        type="button"
-                        className={`${styles.botaoAcao} ${styles.bloquear}`}
-                        onClick={() => excluirCartao(cartao)}
-                        disabled={excluindo}
-                        aria-label="Excluir cartão"
-                        title="Excluir cartão"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
+                </tr>
+              ) : erro ? (
+                <tr>
+                  <td colSpan={8}>
+                    <EstadoErro
+                      titulo={erro}
+                      mostrarBotaoVoltar={false}
+                      onTentarNovamente={tentarNovamente}
+                    />
                   </td>
                 </tr>
-              ))}
+              ) : cartoes.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className={styles.estadoTabela}>
+                    Nenhum cartão cadastrado.
+                  </td>
+                </tr>
+              ) : (
+                cartoes.map((cartao) => (
+                  <tr key={cartao.id}>
+                    <td>
+                      <div className={styles.identificacaoCartao}>
+                        <CreditCard
+                          className={styles.iconeCartaoLinha}
+                          size={14}
+                        />
+
+                        <span className={styles.marcadoresCartao}>
+                          •••• ••••
+                        </span>
+                        <strong>{cartao.final}</strong>
+                      </div>
+                    </td>
+
+                    <td>
+                      <Image
+                        src={
+                          cartao.bandeira === "visa"
+                            ? "/bandeiras/visa.png"
+                            : "/bandeiras/master.png"
+                        }
+                        alt={cartao.bandeira}
+                        width={55}
+                        height={35}
+                        className={
+                          cartao.bandeira === "visa"
+                            ? styles.Visa
+                            : styles.Master
+                        }
+                      />
+                    </td>
+
+                    <td>
+                      <span className={styles.responsavel}>
+                        {cartao.responsavel}
+                      </span>
+                    </td>
+
+                    <td>
+                      <span className={styles.departamento}>
+                        {cartao.departamento}
+                      </span>
+                    </td>
+
+                    <td className={styles.valor}>{moeda(cartao.limite)}</td>
+
+                    <td>
+                      <strong className={styles.saldoValor}>
+                        {moeda(cartao.limite - cartao.gasto)}
+                      </strong>
+                    </td>
+
+                    <td>
+                      <span
+                        className={`${styles.status} ${
+                          cartao.emUso
+                            ? styles.statusEmUso
+                            : styles.statusDisponivel
+                        }`}
+                      >
+                        <span className={styles.pontoStatus} />
+
+                        {cartao.emUso ? "Em uso" : "Disponível"}
+                      </span>
+                    </td>
+
+                    <td>
+                      <div className={styles.acoes}>
+                        <Link
+                          className={`${styles.botaoAcao} ${styles.editar}`}
+                          href={`/cartoes/editar/${cartao.id}`}
+                          aria-label="Editar cartão"
+                          title="Editar cartão"
+                        >
+                          <Pencil size={14} />
+                        </Link>
+
+                        <button
+                          type="button"
+                          className={`${styles.botaoAcao} ${styles.bloquear}`}
+                          onClick={() => excluirCartao(cartao)}
+                          disabled={excluindo}
+                          aria-label="Excluir cartão"
+                          title="Excluir cartão"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -246,7 +290,10 @@ export default function Cartoes() {
         <footer className={styles.rodapePainel}>
           <div className={styles.resumo}>
             <span>
-              Total cadastrados: <strong>{totalCartoes} cartões</strong>
+              Total cadastrados:{" "}
+              <strong>
+                {carregando || erro ? "—" : `${totalCartoes} cartões`}
+              </strong>
             </span>
 
             <span className={styles.pontoResumoo}>•</span>
@@ -254,8 +301,8 @@ export default function Cartoes() {
             <span>
               Teto mensal global:{" "}
               <strong className={styles.totalGlobal}>
-                {moeda(totalLimites)}
-              </strong>
+                {carregando || erro ? "—" : moeda(totalLimites)}
+              </strong>{" "}
             </span>
           </div>
 
