@@ -1,336 +1,488 @@
-"use client"
-import styles from "../../../styles/dashboard.module.css"
-import { FileText, ImageIcon, Server, Fuel, ArrowRight, ArrowUp, CircleCheck, CreditCard, Download, PiggyBank, Plus, TrendingUp, Wallet, Utensils, Printer} from "lucide-react"
+"use client";
+
+import styles from "../../../styles/dashboard.module.css";
+
+import {
+  FileText,
+  ImageIcon,
+  ArrowRight,
+  ArrowUp,
+  CircleCheck,
+  CreditCard,
+  Download,
+  PiggyBank,
+  Plus,
+  TrendingUp,
+  Wallet,
+  Receipt,
+} from "lucide-react";
+
 import type { LucideIcon } from "lucide-react";
+import { DynamicIcon, iconNames } from "lucide-react/dynamic";
+
 import CartaoFinanceiro from "../../../components/CartaoFinanceiro";
-import Link from "next/link"
+import EstadoCarregamento from "../../../components/EstadoCarregamento";
+import EstadoErro from "../../../components/EstadoErro";
+import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Cartao } from "../../../types/cartao";
+
+import type { Cartao } from "../../../types/cartao";
+import type { Lancamento } from "../../../types/lancamento";
+import type { CategoriaMysql } from "../../../types/categorias";
+
 import { buscarCartoes } from "../../../lib/buscarCartoes";
+import { buscarLancamentos } from "../../../lib/buscarLancamentos";
+import { buscarCategorias } from "../../../lib/buscarCategorias";
+
 type TipoIndicador = "limite" | "gasto" | "saldo" | "cartoes";
 
-function formatarMoeda(valor: number): string{
-    return valor.toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL"
-    })
-}
-
 type IndicadorFinanceiro = {
-    titulo: string;
-    valor: string;
-    totalCartoes?: string;
-    icone: LucideIcon;
-    tipo: TipoIndicador;
-    etiquetas?: string;
-    etiquetaIcon?: LucideIcon;
-    infoDireita?: string;
-    infoEsquerda?: string;
-    percentual: number;
+  titulo: string;
+  valor: string;
+  totalCartoes?: string;
+  icone: LucideIcon;
+  tipo: TipoIndicador;
+  etiquetas?: string;
+  etiquetaIcon?: LucideIcon;
+  infoDireita?: string;
+  infoEsquerda?: string;
+  percentual: number;
+};
+
+const api =
+  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+
+function formatarMoeda(valor: number): string {
+  return valor.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
 }
 
-type LancamentoFinanceiro = {
-    id: string;
-    data: string;
-    estabelecimento: string;
-    descricao: string;
-    icone: LucideIcon;
-    bandeira: "mastercard" | "visa";
-    finalCartao: string;
-    portador: string;
-    centro: string;
-    comprovante: string;
-    tipoComprovante: "pdf" | "imagem";
-    valor: number;
+function formatarData(data: string): string {
+  const partes = data.split(" ")[0].split("-");
+
+  if (partes.length !== 3) {
+    return data;
+  }
+
+  return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
 
-const lancamentosRecentes: LancamentoFinanceiro[] = [
-    {
-        id: "LNC-8921",
-        data: "24/10/2024",
-        estabelecimento: "Posto Ipiranga Rodoanel",
-        descricao: "Combustível frota regional",
-        icone: Fuel,
-        bandeira: "mastercard",
-        finalCartao: "4587",
-        portador: "Eduardo Amaral",
-        centro: "compras",
-        comprovante: "NFCe_8921.pdf",
-        tipoComprovante: "pdf",
-        valor: 200,
-    },
-    {
-        id: "LNC-8918",
-        data: "23/10/2024",
-        estabelecimento: "Restaurante Fogo Nativo",
-        descricao: "Almoço executivo com parceiro de mídia",
-        icone: Utensils,
-        bandeira: "visa",
-        finalCartao: "8912",
-        portador: "João Silva",
-        centro: "Marketing",
-        comprovante: "Cupom_452.jpg",
-        tipoComprovante: "imagem",
-        valor: 412.5,
-    },
-    {
-        id: "LNC-8910",
-        data: "22/10/2024",
-        estabelecimento: "Amazon Web Services BR",
-        descricao: "Créditos de infraestrutura de desenvolvimento",
-        icone: Server,
-        bandeira: "visa",
-        finalCartao: "3140",
-        portador: "Felipe Souza",
-        centro: "TI",
-        comprovante: "AWS_lnv_10.pdf",
-        tipoComprovante: "pdf",
-        valor: 580,
-    },
-    {
-        id: "LNC-8902",
-        data: "21/10/2024",
-        estabelecimento: "Kalunga Papelaria Corp",
-        descricao: "Suprimentos de escritório e impressão de crachás",
-        icone: Printer,
-        bandeira: "mastercard",
-        finalCartao: "4587",
-        portador: "Eduardo Amaral",
-        centro: "compras",
-        comprovante: "DANFE_0029.pdf",
-        tipoComprovante: "pdf",
-        valor: 970,
-    }
-]
+export default function Dashboard() {
+  const [cartoes, setCartoes] = useState<Cartao[]>([]);
+  const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
+  const [categorias, setCategorias] = useState<CategoriaMysql[]>([]);
 
-export default function Dashboard(){
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+  const [ultimaSincronizacao, setUltimaSincronizacao] = useState<Date | null>(
+    null,
+  );
 
-    const [cartoes, setCartoes] = useState<Cartao[]>([]);
+  useEffect(() => {
+    let ativo = true;
 
-useEffect(() => {
-    async function carregarCartoes() {
-        try {
-            const dados = await buscarCartoes();
-            setCartoes(dados);
-        } catch (erro) {
-            console.error("Erro ao buscar cartões:", erro);
+    Promise.all([buscarCartoes(), buscarLancamentos(), buscarCategorias()])
+      .then(([dadosCartoes, dadosLancamentos, dadosCategorias]) => {
+        if (!ativo) return;
+
+        setCartoes(dadosCartoes);
+        setLancamentos(dadosLancamentos);
+        setCategorias(dadosCategorias);
+        setUltimaSincronizacao(new Date());
+        setErro("");
+      })
+      .catch((erro) => {
+        if (!ativo) return;
+
+        console.error("Erro ao carregar Dashboard:", erro);
+        setErro("Não foi possível carregar os dados do Dashboard.");
+      })
+      .finally(() => {
+        if (ativo) {
+          setCarregando(false);
         }
-    }
+      });
 
-    carregarCartoes();
-}, []);
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
 
-    const limiteTotal = cartoes.reduce((total, cartao) => total + cartao.limite,0);
-    const totalGasto = cartoes.reduce((total, cartao) => total + cartao.gasto,0);
-    const saldoDisponivel = limiteTotal - totalGasto;
+  function tentarNovamente() {
+    setCarregando(true);
+    setErro("");
+    setTentativa((anterior) => anterior + 1);
+  }
 
-    const cartoesEmUso = cartoes.filter((cartao) => cartao.emUso).length;
-    const cartoesDisponiveis = cartoes.length - cartoesEmUso;
+  const cicloVigente = new Date().toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
 
-    const percentualGasto = limiteTotal > 0 ? Math.round((totalGasto / limiteTotal) * 100): 0;
-    const percentualSaldo = limiteTotal > 0 ? Math.round((saldoDisponivel / limiteTotal) * 100): 0;
-    const percentualCartoes = cartoes.length > 0 ? Math.round((cartoesEmUso / cartoes.length) * 100): 0;
+  const lancamentosRecentes = lancamentos.slice(0, 4);
 
-    const indicadores: IndicadorFinanceiro[] = [
-        {
-            titulo: "LIMITE TOTAL",
-            valor: formatarMoeda(limiteTotal),
-            icone: Wallet,
-            tipo: "limite",
-            infoDireita: "100%",
-            infoEsquerda: "Plafond Global Ativo",
-            percentual: 100
-        },
-        {
-            titulo: "TOTAL GASTO",
-            valor: formatarMoeda(totalGasto),
-            icone: TrendingUp,
-            tipo: "gasto",
-            etiquetas: `${percentualGasto}% utilizado`,
-            etiquetaIcon: ArrowUp,
-            infoDireita: "Limite: 85% alerta",
-            percentual: percentualGasto
-        },
-        {
-            titulo: "SALDO DISPONÍVEL",
-            valor: formatarMoeda(saldoDisponivel),
-            icone: PiggyBank,
-            tipo: "saldo",
-            etiquetas: `${percentualSaldo}% livre`,
-            etiquetaIcon: CircleCheck,
-            infoDireita: "Seguro para compras",
-            percentual: percentualSaldo
-        },
-        {
-            titulo: "CARTÕES EM USO",
-            valor: String(cartoesEmUso),
-            totalCartoes: `/ ${cartoes.length} cadastrados`,
-            icone: CreditCard,
-            tipo: "cartoes",
-            etiquetas: ` • ${cartoesEmUso} alocados com portador`,
-            infoDireita: `${percentualCartoes}% da frota`,
-            percentual: percentualCartoes
-        }
-    ]
+  const limiteTotal = cartoes.reduce(
+    (total, cartao) => total + cartao.limite,
+    0,
+  );
 
-    return (
+  const totalGasto = cartoes.reduce((total, cartao) => total + cartao.gasto, 0);
 
-        <div className={styles.dashboard}>
+  const saldoDisponivel = limiteTotal - totalGasto;
 
-            <section className={styles.cabecalho}>
-                <div>
-                    <p className={styles.info}> <span className={styles.consolidado}>CONSOLIDADO FINANCEIRO</span><span className={styles.dot}>•</span><span> Ciclo vigente: Outubro 2024</span></p>
-                    <h1 className={styles.titulo}>Visão Geral dos Gastos</h1>
-                    <p className={styles.subtitulo}>Monitoramento em tempo real dos corporativos e orçamentos aprovados</p>
+  const cartoesEmUso = cartoes.filter((cartao) => cartao.emUso).length;
+
+  const cartoesDisponiveis = cartoes.length - cartoesEmUso;
+
+  const percentualGasto =
+    limiteTotal > 0 ? Math.round((totalGasto / limiteTotal) * 100) : 0;
+
+  const percentualSaldo =
+    limiteTotal > 0 ? Math.round((saldoDisponivel / limiteTotal) * 100) : 0;
+
+  const percentualCartoes =
+    cartoes.length > 0 ? Math.round((cartoesEmUso / cartoes.length) * 100) : 0;
+
+  const indicadores: IndicadorFinanceiro[] = [
+    {
+      titulo: "LIMITE TOTAL",
+      valor: formatarMoeda(limiteTotal),
+      icone: Wallet,
+      tipo: "limite",
+      infoDireita: limiteTotal > 0 ? "100%" : "0%",
+      infoEsquerda: "Limite global cadastrado",
+      percentual: limiteTotal > 0 ? 100 : 0,
+    },
+    {
+      titulo: "TOTAL GASTO",
+      valor: formatarMoeda(totalGasto),
+      icone: TrendingUp,
+      tipo: "gasto",
+      etiquetas: `${percentualGasto}% utilizado`,
+      etiquetaIcon: ArrowUp,
+      infoDireita: "Ciclo vigente",
+      percentual: percentualGasto,
+    },
+    {
+      titulo: "SALDO DISPONÍVEL",
+      valor: formatarMoeda(saldoDisponivel),
+      icone: PiggyBank,
+      tipo: "saldo",
+      etiquetas: `${percentualSaldo}% livre`,
+      etiquetaIcon: CircleCheck,
+      infoDireita: "Saldo restante",
+      percentual: percentualSaldo,
+    },
+    {
+      titulo: "CARTÕES EM USO",
+      valor: String(cartoesEmUso),
+      totalCartoes: `/ ${cartoes.length} cadastrados`,
+      icone: CreditCard,
+      tipo: "cartoes",
+      etiquetas: `• ${cartoesEmUso} retirados`,
+      infoDireita: `${percentualCartoes}% dos cartões`,
+      percentual: percentualCartoes,
+    },
+  ];
+
+  return (
+    <div className={styles.dashboard}>
+      <section className={styles.cabecalho}>
+        <div>
+          <p className={styles.info}>
+            <span className={styles.consolidado}>CONSOLIDADO FINANCEIRO</span>
+
+            <span className={styles.dot}>•</span>
+
+            <span>Ciclo vigente: {cicloVigente}</span>
+          </p>
+
+          <h1 className={styles.titulo}>Visão Geral dos Gastos</h1>
+
+          <p className={styles.subtitulo}>
+            Acompanhamento dos cartões corporativos e despesas registradas
+          </p>
+        </div>
+
+        <div className={styles.acoes}>
+          <button type="button" className={styles.exportar}>
+            <Download size={14} />
+            Exportar relatório
+          </button>
+
+          <Link href="/lancamentos/novo" className={styles.lancamento}>
+            <Plus size={14} />
+            Novo lançamento
+          </Link>
+        </div>
+      </section>
+
+      {carregando ? (
+        <EstadoCarregamento
+          titulo="Carregando Dashboard..."
+          descricao="Aguarde enquanto buscamos os dados financeiros."
+        />
+      ) : erro ? (
+        <EstadoErro
+          titulo={erro}
+          descricao="Verifique a conexão com o servidor e tente novamente."
+          mostrarBotaoVoltar={false}
+          onTentarNovamente={tentarNovamente}
+        />
+      ) : (
+        <>
+          <section className={styles.indicadores}>
+            {indicadores.map((indicador) => {
+              const Icone = indicador.icone;
+              const IconeEtiqueta = indicador.etiquetaIcon;
+
+              const classesIndicadores = {
+                limite: styles.indicadorLimite,
+                gasto: styles.indicadorGasto,
+                saldo: styles.indicadorSaldo,
+                cartoes: styles.indicadorCartoes,
+              }[indicador.tipo];
+
+              return (
+                <article
+                  key={indicador.titulo}
+                  className={`${styles.indicador} ${classesIndicadores}`}
+                >
+                  <header className={styles.cabecalhoIndicador}>
+                    <span>{indicador.titulo}</span>
+
+                    <span className={styles.iconeIndicador}>
+                      <Icone size={15} />
+                    </span>
+                  </header>
+
+                  <p className={styles.valorIndicador}>
+                    {indicador.valor}
+                    <small>{indicador.totalCartoes}</small>
+                  </p>
+
+                  <div className={styles.rodapeIndicador}>
+                    {indicador.etiquetas ? (
+                      <span className={styles.etiquetaIndicador}>
+                        {IconeEtiqueta && <IconeEtiqueta size={10} />}
+
+                        {indicador.etiquetas}
+                      </span>
+                    ) : (
+                      <span>{indicador.infoEsquerda}</span>
+                    )}
+
+                    <span>{indicador.infoDireita}</span>
+                  </div>
+
+                  <div className={styles.barraProgresso}>
+                    <span
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.max(0, indicador.percentual),
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+
+          <section className={styles.cartoes}>
+            <div className={styles.cabecalhoCartoes}>
+              <h2>
+                Cartões corporativos
+                <span className={styles.quantidadeCartoes}>
+                  {cartoes.length} cadastrados
+                </span>
+              </h2>
+
+              <p className={styles.uso}>
+                <span className={styles.legendaDisponiveis}>
+                  {cartoesDisponiveis} Disponíveis
+                </span>
+
+                <span className={styles.legendaEmUso}>
+                  {cartoesEmUso} Em uso
+                </span>
+              </p>
+            </div>
+
+            {cartoes.length === 0 ? (
+              <p>Nenhum cartão cadastrado.</p>
+            ) : (
+              <div className={styles.listaCartoes}>
+                {cartoes.map((cartao) => (
+                  <CartaoFinanceiro key={cartao.id} cartao={cartao} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className={styles.tabelaLançamentos}>
+            <header className={styles.cabecalhoTabela}>
+              <span className={styles.iconeLancamentos}>
+                <CircleCheck size={16} />
+              </span>
+
+              <div className={styles.informacoesTabela}>
+                <h2>Últimos lançamentos</h2>
+
+                <p>Despesas recentemente cadastradas na aplicação</p>
+              </div>
+
+              <Link href="/lancamentos" className={styles.linkTodosLancamentos}>
+                Acessar todos os lançamentos
+                <ArrowRight size={13} />
+              </Link>
+            </header>
+
+            <div className={styles.areaRolagemTabela}>
+              <div className={styles.conteudoTabela}>
+                <div
+                  className={`${styles.linhaTabela} ${styles.cabecalhoColunas}`}
+                >
+                  <span>Data / ID</span>
+                  <span>Estabelecimento & descrição</span>
+                  <span>Cartão utilizado</span>
+                  <span>Solicitante / departamento</span>
+                  <span>Comprovante fiscal</span>
+
+                  <span className={styles.alinhamentoDireita}>Valor total</span>
                 </div>
 
-                <div className={styles.acoes}>
-                   
-                    <button type="button" className={styles.exportar}>
-                        <Download size={14} />Exportar relatorio
-                    </button>
-                    <Link href={"/lancamentos/novo"}>
-                        <button type="button" className={styles.lancamento}>
-                            <Plus size={14} />Novo lançamento
-                        </button>
-                    </Link>
-                </div>
-            </section>
+                {lancamentosRecentes.length === 0 ? (
+                  <p
+                    style={{
+                      padding: "24px",
+                      textAlign: "center",
+                    }}
+                  >
+                    Nenhum lançamento encontrado.
+                  </p>
+                ) : (
+                  lancamentosRecentes.map((lancamento) => {
+                    const cartao = cartoes.find(
+                      (cartao) => cartao.id === lancamento.cartaoId,
+                    );
 
-            <section className={styles.indicadores}>
+                    const categoria = categorias.find(
+                      (categoria) => categoria.valor === lancamento.categoria,
+                    );
 
-                {indicadores.map((indicador) => {
+                    const iconeCategoria = iconNames.find(
+                      (icone) => icone === categoria?.icone,
+                    );
 
-                    const Icone = indicador.icone;
-                    const IconeEtiqueta = indicador.etiquetaIcon;
-
-                    const classesIndicadores = {
-                        limite: styles.indicadorLimite,
-                        gasto: styles.indicadorGasto,
-                        saldo: styles.indicadorSaldo,
-                        cartoes: styles.indicadorCartoes
-                    }[indicador.tipo];
+                    const IconeComprovante = lancamento.comprovante
+                      ?.toLowerCase()
+                      .endsWith(".pdf")
+                      ? FileText
+                      : ImageIcon;
 
                     return (
+                      <div key={lancamento.id} className={styles.linhaTabela}>
+                        <span>
+                          <strong>{formatarData(lancamento.data)}</strong>
 
-                        <article key={indicador.titulo} className={`${styles.indicador} ${classesIndicadores}`}>
-                            <header className={styles.cabecalhoIndicador}>
-                                <span>{indicador.titulo}</span>
-                                <span className={styles.iconeIndicador}><Icone size={15} /></span>
-                            </header>
+                          <small>#{lancamento.id}</small>
+                        </span>
 
-                            <p className={styles.valorIndicador}>{indicador.valor}<small>{indicador.totalCartoes}</small></p>
+                        <span className={styles.estabelecimentoLancamento}>
+                          <span className={styles.iconeEstabelecimento}>
+                            {iconeCategoria ? (
+                              <DynamicIcon name={iconeCategoria} size={14} />
+                            ) : (
+                              <Receipt size={14} />
+                            )}
+                          </span>
 
-                            <div className={styles.rodapeIndicador}>
+                          <span>
+                            <strong>{lancamento.estabelecimento}</strong>
 
-                                {indicador.etiquetas ? (
-                                    <span className={styles.etiquetaIndicador}>{IconeEtiqueta && (<IconeEtiqueta size={10} />)}{indicador.etiquetas}</span>) : (
-                                    <span>{indicador.infoEsquerda}</span>
-                                )}
-                                <span>{indicador.infoDireita}</span>
+                            <small>{lancamento.descricao}</small>
+                          </span>
+                        </span>
 
-                            </div>
+                        <span className={styles.cartaoLancamento}>
+                          {cartao ? (
+                            <>
+                              <img
+                                src={
+                                  cartao.bandeira === "visa"
+                                    ? "/bandeiras/visa.png"
+                                    : "/bandeiras/master.png"
+                                }
+                                alt={cartao.bandeira}
+                                className={styles.bandeiraLancamento}
+                              />
 
-                            <div className={styles.barraProgresso}>
-                                <span style={{width: `${indicador.percentual}%`}}/>
-                            </div>
+                              <span>•••• •••• {cartao.final}</span>
+                            </>
+                          ) : (
+                            "Cartão não encontrado"
+                          )}
+                        </span>
+                        <span>
+                          <strong>{lancamento.solicitante}</strong>
 
-                        </article>
+                          <small>
+                            {lancamento.departamento || "Não informado"}
+                          </small>
+                        </span>
+
+                        <span>
+                          {lancamento.comprovante ? (
+                            <a
+                              href={`${api}/comprovantes/${encodeURIComponent(
+                                lancamento.comprovante,
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={styles.linkComprovante}
+                            >
+                              <IconeComprovante size={11} />
+
+                              {lancamento.comprovante}
+                            </a>
+                          ) : (
+                            "Sem comprovante"
+                          )}
+                        </span>
+
+                        <span
+                          className={`${styles.alinhamentoDireita} ${styles.valorLancamento}`}
+                        >
+                          {formatarMoeda(lancamento.valor)}
+                        </span>
+                      </div>
                     );
-                })}
+                  })
+                )}
+              </div>
+            </div>
 
-            </section>
+            <footer className={styles.rodapeTabela}>
+              <span>
+                Exibindo {lancamentosRecentes.length} de {lancamentos.length}{" "}
+                lançamentos cadastrados.
+              </span>
 
-            <section className={styles.cartoes}>
-
-                <div className={styles.cabecalhoCartoes}>
-
-                    <h2>Cartões corporativos<span className={styles.quantidadeCartoes}>{cartoes.length} Ativos</span></h2>
-                    <p className={styles.uso}><span className={styles.legendaDisponiveis}>{cartoesDisponiveis} Disponiveis</span>
-                    <span className={styles.legendaEmUso}>{cartoesEmUso} Em uso</span></p>
-                </div>
-
-                <div className={styles.listaCartoes}>
-
-                    {cartoes.map((cartao) => (
-                        <CartaoFinanceiro
-                            key={cartao.id}
-                            cartao={cartao}
-                        />
-                    ))}
-
-                </div>
-
-            </section>
-
-            <section className={styles.tabelaLançamentos}>
-
-                <header className={styles.cabecalhoTabela}>
-                    <span className={styles.iconeLancamentos}><CircleCheck size={16} /></span>
-
-                    <div className={styles.informacoesTabela}>
-                        <h2>Ultimos Lançamentos aprovados</h2><p>Despesas validadas pela controladoria com comprovantes anexos</p>
-                    </div>
-
-                    <Link href="/lancamentos" className={styles.linkTodosLancamentos}>
-                        Acessar todos os lançamentos
-                        <ArrowRight size={13} />
-                    </Link>
-                </header>
-
-                <div className={styles.areaRolagemTabela}>
-
-                    <div className={styles.conteudoTabela}>
-                        <div className={`${styles.linhaTabela} ${styles.cabecalhoColunas}`}>
-                            <span>Data / ID</span>
-                            <span>Estabelecimento & descrição</span>
-                            <span>Cartão utilizado</span>
-                            <span>Portador / centro</span>
-                            <span>Comprovante fiscal</span>
-                            <span className={styles.alinhamentoDireita}>Valor total</span>
-                        </div>
-
-                        {lancamentosRecentes.map((lancamento) => {
-
-                            const IconeEstabelecimento = lancamento.icone;
-
-                            const IconeComprovante =
-                                lancamento.tipoComprovante === "pdf" ? FileText : ImageIcon;
-
-                            return (
-                                <div key={lancamento.id} className={styles.linhaTabela}>
-
-                                    <span><strong>{lancamento.data}</strong><small>#{lancamento.id}</small></span>
-
-                                    <span className={styles.estabelecimentoLancamento}> <span className={styles.iconeEstabelecimento}><IconeEstabelecimento size={14} /></span>
-                                    <span><strong>{lancamento.estabelecimento}</strong><small>{lancamento.descricao}</small></span>
-                                    </span>
-
-                                    <span className={styles.cartaoLancamento}>
-                                        <i className={lancamento.bandeira === "visa" ? styles.indicadorCartaoVisa : styles.indicadorCartaoMastercard}/>
-
-                                        {lancamento.bandeira === "visa" ? "Visa" : "Mastercard"}
-                                        {"••••"} {lancamento.finalCartao}
-                                    </span>
-
-                                    <span><strong>{lancamento.portador}</strong><small>{lancamento.centro}</small></span>
-
-                                    <span><a href="#" className={styles.linkComprovante} onClick={(evento) => evento.preventDefault()}><IconeComprovante size={11} />{lancamento.comprovante}</a></span>
-
-                                    <span className={`${styles.alinhamentoDireita} ${styles.valorLancamento}`}>{formatarMoeda(lancamento.valor)}</span>
-
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                <footer className={styles.rodapeTabela}>
-                    <span className={styles.statusAuditoria}> Auditoria automática concluída sem pendências de conformidade fiscal.</span>
-                    <span>Ultima sincronização: há 4 minutos</span>
-                </footer>
-
-            </section>
-        </div>
-    )
+              <span>
+                Última sincronização:{" "}
+                {ultimaSincronizacao
+                  ? ultimaSincronizacao.toLocaleString("pt-BR")
+                  : "Não realizada"}
+              </span>
+            </footer>
+          </section>
+        </>
+      )}
+    </div>
+  );
 }

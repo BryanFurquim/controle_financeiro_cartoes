@@ -490,3 +490,10 @@
   background: #15803d;
   content: "";
 }
+
+.bandeiraLancamento {
+  width: 30px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
