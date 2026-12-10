@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -25,13 +26,16 @@ import { validarLancamento } from "../../../../lib/validarLancamento";
 import Image from "next/image";
 import Comprovante from "../../../../components/comprovantes";
 import { useRouter } from "next/navigation";
+import { buscarCategorias } from "../../../../lib/buscarCategorias";
+import EstadoCarregamento from "../../../../components/EstadoCarregamento";
+import EstadoErro from "../../../../components/EstadoErro";
 
 export default function LancamentosPage() {
   const [cartoes, setCartoes] = useState<Cartao[]>([]);
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState("");
 
   const cartaoSelecionado = cartoes.find(
-    (cartao) => cartao.id === cartaoSelecionadoId,
+    (cartao) => cartao.id === cartaoSelecionadoId
   );
 
   const [beneficiarioSelecionado, setBeneficiarioSelecionado] = useState("");
@@ -39,60 +43,109 @@ export default function LancamentosPage() {
   const [dataDespesa, setDataDespesa] = useState("");
   const [valorCompra, setValorCompra] = useState("");
   const [finalidade, setFinalidade] = useState("");
-  const valorNumerico = Number(valorCompra);
-const dentroDoLimite =
-  cartaoSelecionado !== undefined &&
-  valorNumerico > 0 &&
-  valorNumerico <= cartaoSelecionado.limite - cartaoSelecionado.gasto;  const [mensagemValidacao, setMensagemValidacao] = useState("");
+  const [mensagemValidacao, setMensagemValidacao] = useState("");
   const [comprovante, setComprovante] = useState<File | null>(null);
   const [estabelecimento, setEstabelecimento] = useState("");
-  const router = useRouter();
   const [categorias, setCategorias] = useState<CategoriaMysql[]>([]);
-  useEffect(() => {
-    async function buscarCategorias() {
-      try {
-        const resposta = await fetch(
-          "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarCategorias.php",
-        );
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+  const [salvando, setSalvando] = useState(false);
 
-        if (!resposta.ok) {
-          throw new Error("Erro ao buscar categorias");
-        }
+  const router = useRouter();
 
-        const dados: CategoriaMysql[] = await resposta.json();
+  const valorNumerico = Number(valorCompra);
 
-        setCategorias(dados);
-      } catch (erro) {
-        console.error("Erro ao buscar categorias", erro);
-      }
-    }
-
-    buscarCategorias();
-  }, []);
+  const dentroDoLimite =
+    cartaoSelecionado !== undefined &&
+    valorNumerico > 0 &&
+    valorNumerico <= cartaoSelecionado.limite - cartaoSelecionado.gasto;
 
   useEffect(() => {
-    async function carregarCartoes() {
-      try {
-        const dados = await buscarCartoes();
+    let ativo = true;
 
-        setCartoes(dados);
+    Promise.all([buscarCartoes(), buscarCategorias()])
+      .then(([dadosCartoes, dadosCategorias]) => {
+        if (!ativo) return;
 
-        if (dados.length > 0) {
-          setCartaoSelecionadoId(dados[0].id);
+        setCartoes(dadosCartoes);
+        setCategorias(dadosCategorias);
+        setErro("");
+      })
+      .catch((erro) => {
+        if (!ativo) return;
+
+        console.error("Erro ao carregar formulário:", erro);
+        setErro("Não foi possível carregar os dados do formulário.");
+      })
+      .finally(() => {
+        if (ativo) {
+          setCarregando(false);
         }
-      } catch (erro) {
-        console.error("Erro ao buscar cartões:", erro);
-      }
-    }
+      });
 
-    carregarCartoes();
-  }, []);
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
 
-  if (!cartaoSelecionado) {
-  return <p>Aguardando cartões disponíveis...</p>;
+  function tentarNovamente() {
+    setCarregando(true);
+    setErro("");
+    setTentativa((anterior) => anterior + 1);
+  }
+
+  if (carregando) {
+    return (
+      <EstadoCarregamento
+        titulo="Carregando formulário..."
+        descricao="Aguarde enquanto buscamos os cartões e categorias."
+      />
+    );
+  }
+
+  if (erro) {
+    return (
+      <EstadoErro
+        titulo={erro}
+        mostrarBotaoVoltar={false}
+        onTentarNovamente={tentarNovamente}
+      />
+    );
+  }
+
+  if (cartoes.length === 0) {
+    return (
+      <EstadoErro
+        titulo="Nenhum cartão cadastrado."
+        descricao="Cadastre um cartão antes de realizar um novo lançamento."
+        voltarHref="/cartoes/novo"
+        voltarTexto="Cadastrar cartão"
+        onTentarNovamente={tentarNovamente}
+      />
+    );
+  }
+
+  if (categorias.length === 0) {
+    return (
+      <EstadoErro
+        titulo="Nenhuma categoria cadastrada."
+        descricao="Cadastre uma categoria antes de realizar um novo lançamento."
+        voltarHref="/categorias/nova"
+        voltarTexto="Cadastrar categoria"
+        onTentarNovamente={tentarNovamente}
+      />
+    );
   }
 
   function validacao() {
+    if (!cartaoSelecionadoId || !cartaoSelecionado) {
+      setMensagemValidacao(
+        "Selecione um cartão para realizar o lançamento."
+      );
+      return false;
+    }
+
     const erro = validarLancamento({
       cartaoSelecionadoId,
       categoriaSelecionada,
@@ -101,54 +154,92 @@ const dentroDoLimite =
       estabelecimento,
       beneficiarioSelecionado,
       finalidade,
-      saldoDisponivel: cartaoSelecionado.limite - cartaoSelecionado.gasto,
+      saldoDisponivel:
+        cartaoSelecionado.limite - cartaoSelecionado.gasto,
       comprovante,
     });
 
     setMensagemValidacao(erro ?? "");
+
     return erro === null;
   }
 
-  async function enviarLancamento() {
-    console.log("Clique no botão ");
-    const formularioValido = validacao();
-    if (!formularioValido) {
-      return;
-    }
-
-    const dados = new FormData();
-
-    dados.append("cartao_id", String(cartaoSelecionadoId));
-    dados.append("categoria", categoriaSelecionada);
-    dados.append("valor", valorCompra);
-    dados.append("data_despesa", dataDespesa);
-
-    const [solicitante, departamento] = beneficiarioSelecionado.split("—");
-    dados.append("solicitante", solicitante);
-    dados.append("departamento", departamento);
-    dados.append("finalidade", finalidade);
-    dados.append("estabelecimento", estabelecimento);
-
-    if (comprovante) {
-      dados.append("comprovante", comprovante);
-    }
-
-    const resposta = await fetch(
-      "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarLancamento.php",
-      {
-        method: "POST",
-        body: dados,
-      },
-    );
-
-    const resultado = await resposta.json();
-    if (!resposta.ok) {
-      alert("Não foi possível cadastrar o gasto");
-      return;
-    }
-    alert("Gasto cadastrado com sucesso");
-    router.push("/lancamentos");
+  function limparFormulario() {
+    setCartaoSelecionadoId("");
+    setCategoriaSelecionada("");
+    setBeneficiarioSelecionado("");
+    setDataDespesa("");
+    setValorCompra("");
+    setEstabelecimento("");
+    setFinalidade("");
+    setComprovante(null);
+    setMensagemValidacao("");
   }
+
+  async function enviarLancamento() {
+    if (salvando || !validacao()) {
+      return;
+    }
+
+    setSalvando(true);
+
+    try {
+      const dados = new FormData();
+
+      dados.append("cartao_id", String(cartaoSelecionadoId));
+      dados.append("categoria", categoriaSelecionada);
+      dados.append("valor", valorCompra);
+      dados.append("data_despesa", dataDespesa);
+
+      const [solicitante, departamento] =
+        beneficiarioSelecionado.split("—");
+
+      dados.append("solicitante", solicitante.trim());
+      dados.append("departamento", departamento?.trim() ?? "");
+      dados.append("finalidade", finalidade.trim());
+      dados.append("estabelecimento", estabelecimento.trim());
+
+      if (comprovante) {
+        dados.append("comprovante", comprovante);
+      }
+
+      const resposta = await fetch(
+        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarLancamento.php",
+        {
+          method: "POST",
+          body: dados,
+        }
+      );
+
+      const resultado = await resposta.json();
+
+      if (!resposta.ok) {
+        alert(
+          resultado.erro ??
+          "Não foi possível cadastrar o gasto."
+        );
+
+        return;
+      }
+
+      alert("Lançamento cadastrado com sucesso");
+
+      limparFormulario();
+
+      router.push("/lancamentos");
+
+    } catch (erro) {
+      console.error("Erro ao cadastrar lançamento:", erro);
+
+      alert(
+        "Não foi possível confirmar o cadastro. Verifique a conexão e consulte o histórico antes de tentar novamente."
+      );
+
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   return (
     <div className={styles.paginaLancamentos}>
       <nav className={styles.caminho}>
@@ -156,15 +247,19 @@ const dentroDoLimite =
           <LayoutDashboard size={13} />
           Dashboard
         </Link>
+
         <ChevronRight size={13} />
 
         <Link href="/lancamentos">
           <ScrollText size={14} />
           Lançamentos
         </Link>
+
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>Novo Lançamento</span>
+        <span className={styles.caminhoAtual}>
+          Novo Lançamento
+        </span>
 
         <div className={styles.statusModulo}>
           <span />
@@ -175,7 +270,10 @@ const dentroDoLimite =
       <div className={styles.conteudoLancamento}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>AUDITORIA DE DESPESA</span>
+            <span className={styles.identificacao}>
+              AUDITORIA DE DESPESA
+            </span>
+
             <h1>Novo Lançamento</h1>
           </div>
 
@@ -187,75 +285,100 @@ const dentroDoLimite =
 
         <div className={styles.seletorCartao}>
           <label htmlFor="cartao">
-            Selecione o cartão para fazer um novo lançamento <span>*</span>
+            Selecione o cartão para fazer um novo lançamento
+            <span> *</span>
           </label>
+
           <select
             id="cartao"
             value={cartaoSelecionadoId}
-            onChange={(evento) => setCartaoSelecionadoId(evento.target.value)}
+            required
+            onChange={(evento) =>
+              setCartaoSelecionadoId(evento.target.value)
+            }
           >
+            <option value="" disabled>
+              Selecione um cartão...
+            </option>
+
             {cartoes.map((cartao) => (
               <option key={cartao.id} value={cartao.id}>
-                {cartao.bandeira === "mastercard" ? "Mastercard" : "Visa"} ••••{" "}
+                {cartao.bandeira === "mastercard"
+                  ? "Mastercard"
+                  : "Visa"} ••••{" "}
                 {cartao.final}
               </option>
             ))}
           </select>
         </div>
 
-        <section className={styles.cartaoSelecionado}>
-          <div className={styles.iconeCartao}>
-            <CreditCard size={22} />
-          </div>
-
-          <div className={styles.dadosCartao}>
-            <div className={styles.linhaCartao}>
-              <strong>Cartão em uso : </strong>
-              <Image
-                width={40}
-                height={25}
-                src={
-                  cartaoSelecionado.bandeira === "mastercard"
-                    ? "/bandeiras/master.png"
-                    : "/bandeiras/visa.png"
-                }
-                alt={cartaoSelecionado.bandeira}
-                className={styles.bandeiraCartao}
-              />
-              <strong> •••• {cartaoSelecionado.final}</strong>
-              <span className={styles.tipoCartao}>Físico Corporativo</span>
-            </div>
-            <span className={styles.responsavelCartao}>
-              <UserRound size={12} /> Responsável:{" "}
-              {cartaoSelecionado.responsavel} --{" "}
-              {cartaoSelecionado.departamento}
-            </span>
-          </div>
-
-          <div className={styles.saldoDisponivel}>
-            <div>
-              <span>SALDO DISPONÍVEL</span>
-              <strong>
-                {(
-                  cartaoSelecionado.limite - cartaoSelecionado.gasto
-                ).toLocaleString("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                })}
-              </strong>
+        {cartaoSelecionado && (
+          <section className={styles.cartaoSelecionado}>
+            <div className={styles.iconeCartao}>
+              <CreditCard size={22} />
             </div>
 
-            <div className={styles.iconeSaldo}>
-              <Wallet size={19} />
+            <div className={styles.dadosCartao}>
+              <div className={styles.linhaCartao}>
+                <strong>Cartão em uso : </strong>
+
+                <Image
+                  width={40}
+                  height={25}
+                  src={
+                    cartaoSelecionado.bandeira === "mastercard"
+                      ? "/bandeiras/master.png"
+                      : "/bandeiras/visa.png"
+                  }
+                  alt={cartaoSelecionado.bandeira}
+                  className={styles.bandeiraCartao}
+                />
+
+                <strong>
+                  {" "}•••• {cartaoSelecionado.final}
+                </strong>
+
+                <span className={styles.tipoCartao}>
+                  Físico Corporativo
+                </span>
+              </div>
+
+              <span className={styles.responsavelCartao}>
+                <UserRound size={12} />
+
+                Responsável:{" "}
+                {cartaoSelecionado.responsavel} --{" "}
+                {cartaoSelecionado.departamento}
+              </span>
             </div>
-          </div>
-        </section>
+
+            <div className={styles.saldoDisponivel}>
+              <div>
+                <span>SALDO DISPONÍVEL</span>
+
+                <strong>
+                  {(
+                    cartaoSelecionado.limite -
+                    cartaoSelecionado.gasto
+                  ).toLocaleString("pt-BR", {
+                    style: "currency",
+                    currency: "BRL",
+                  })}
+                </strong>
+              </div>
+
+              <div className={styles.iconeSaldo}>
+                <Wallet size={19} />
+              </div>
+            </div>
+          </section>
+        )}
 
         <div className={styles.formulario}>
           <div className={styles.caixasResposta}>
             <div className={styles.caixa}>
               <label>
-                Categoria contábil <span>*</span>{" "}
+                Categoria contábil <span>*</span>
               </label>
 
               <div className={styles.caixaSelect}>
@@ -268,8 +391,12 @@ const dentroDoLimite =
                   <option value="" disabled>
                     Selecione uma categoria...
                   </option>
+
                   {categorias.map((categoria) => (
-                    <option key={categoria.valor} value={categoria.valor}>
+                    <option
+                      key={categoria.valor}
+                      value={categoria.valor}
+                    >
                       {categoria.nome}
                     </option>
                   ))}
@@ -278,7 +405,9 @@ const dentroDoLimite =
                 <ChevronDown size={16} />
               </div>
 
-              <small>Classificação para dedução IRPJ/CSLL</small>
+              <small>
+                Classificação para dedução IRPJ/CSLL
+              </small>
             </div>
 
             <div className={styles.caixa}>
@@ -288,17 +417,20 @@ const dentroDoLimite =
 
               <div className={styles.caixaValor}>
                 <strong>R$</strong>
+
                 <input
                   type="number"
                   min="0"
                   step="0.01"
                   placeholder="0,00"
                   value={valorCompra}
-                  onChange={(event) => setValorCompra(event.target.value)}
+                  onChange={(event) =>
+                    setValorCompra(event.target.value)
+                  }
                 />
               </div>
 
-              {valorNumerico > 0 && (
+              {cartaoSelecionado && valorNumerico > 0 && (
                 <small
                   className={
                     dentroDoLimite
@@ -323,21 +455,25 @@ const dentroDoLimite =
 
             <div className={styles.caixa}>
               <label>
-                {" "}
-                Data da despesa <span>*</span>{" "}
+                Data da despesa <span>*</span>
               </label>
+
               <div className={styles.caixaData}>
                 <input
                   type="date"
                   value={dataDespesa}
-                  onChange={(event) => setDataDespesa(event.target.value)}
+                  onChange={(event) =>
+                    setDataDespesa(event.target.value)
+                  }
                 />
               </div>
+
               <small>Conforme cupom fiscal</small>
             </div>
+
             <div className={styles.caixa}>
               <label>
-                Estabelecimento <span>*</span>{" "}
+                Estabelecimento <span>*</span>
               </label>
 
               <div className={styles.caixaInput}>
@@ -346,11 +482,15 @@ const dentroDoLimite =
                   required
                   placeholder="Ex.: Atacadão, Shell, Kalunga..."
                   value={estabelecimento}
-                  onChange={(e) => setEstabelecimento(e.target.value)}
+                  onChange={(e) =>
+                    setEstabelecimento(e.target.value)
+                  }
                 />
               </div>
 
-              <small>Nome do estabelecimento onde foi realizado o gasto</small>
+              <small>
+                Nome do estabelecimento onde foi realizado o gasto
+              </small>
             </div>
           </div>
 
@@ -359,18 +499,25 @@ const dentroDoLimite =
               <label>
                 Solicitado / Beneficiário <span>*</span>
               </label>
-              <small>Identificação de portador ou centro de interesse</small>
+
+              <small>
+                Identificação de portador ou centro de interesse
+              </small>
             </div>
 
             <div className={styles.seletorSolicitante}>
               <UserRound size={15} />
+
               <select
                 value={beneficiarioSelecionado}
                 onChange={(evento) =>
                   setBeneficiarioSelecionado(evento.target.value)
                 }
               >
-                <option value="">Selecione um beneficiário...</option>
+                <option value="">
+                  Selecione um beneficiário...
+                </option>
+
                 {cartoes.map((cartao) => (
                   <option
                     key={cartao.id}
@@ -388,20 +535,26 @@ const dentroDoLimite =
               <label>
                 Finalidade corporativa da despesa <span>*</span>
               </label>
-              <small>{finalidade.length} / 500 caracteres</small>
+
+              <small>
+                {finalidade.length} / 500 caracteres
+              </small>
             </div>
 
             <div className={styles.areaTexto}>
               <textarea
                 value={finalidade}
-                onChange={(event) => setFinalidade(event.target.value)}
+                onChange={(event) =>
+                  setFinalidade(event.target.value)
+                }
                 maxLength={500}
                 placeholder="Descreva a finalidade desta despesa..."
               />
             </div>
+
             <small className={styles.ajudaCampo}>
-              Seja específico para auditorias internas e validação da
-              conformidade fiscal (compliance).
+              Seja específico para auditorias internas e validação
+              da conformidade fiscal (compliance).
             </small>
           </div>
 
@@ -410,7 +563,10 @@ const dentroDoLimite =
               <label>
                 Comprovante fiscal / Nota <span>*</span>
               </label>
-              <strong>Obrigatório para liquidação</strong>
+
+              <strong>
+                Obrigatório para liquidação
+              </strong>
             </div>
 
             <Comprovante onChange={setComprovante} />
@@ -419,29 +575,34 @@ const dentroDoLimite =
           <div className={styles.avisoRegistro}>
             <div className={styles.informacaoHorario}>
               <Clock3 size={14} />
+
               <span>
-                {" "}
-                Data e hora do lançamento serão registradas automaticamente pelo
-                sistema no fuso GMT-3.{" "}
+                Data e hora do lançamento serão registradas
+                automaticamente pelo sistema no fuso GMT-3.
               </span>
             </div>
 
             <div className={styles.informacaoUsuario}>
               <LockKeyhole size={14} />
+
               <span>
-                {" "}
-                <strong>Lançado por:</strong> {beneficiarioSelecionado} (sessão
-                segura){" "}
+                <strong>Lançado por:</strong>{" "}
+                {beneficiarioSelecionado} (sessão segura)
               </span>
             </div>
           </div>
 
           {mensagemValidacao && (
-            <small className={styles.mensagemErro}> {mensagemValidacao}</small>
+            <small className={styles.mensagemErro}>
+              {mensagemValidacao}
+            </small>
           )}
 
           <div className={styles.acoesFormulario}>
-            <button type="button" className={styles.botaoCancelar}>
+            <button
+              type="button"
+              className={styles.botaoCancelar}
+            >
               Cancelar
             </button>
 
@@ -449,9 +610,13 @@ const dentroDoLimite =
               type="button"
               className={styles.botaoCadastrar}
               onClick={enviarLancamento}
+              disabled={salvando}
             >
               <CheckCircle2 size={14} />
-              Cadastrar gasto
+
+              {salvando
+                ? "Cadastrando..."
+                : "Cadastrar gasto"}
             </button>
           </div>
         </div>
@@ -460,12 +625,12 @@ const dentroDoLimite =
       <div className={styles.rodapeLancamento}>
         <div>
           <CircleHelp size={13} />
-          Política de Reembolso e Despesas Corporativas v4.2 aprovada pela
-          Diretoria Financeira.
+
+          Política de Reembolso e Despesas Corporativas v4.2
+          aprovada pela Diretoria Financeira.
         </div>
 
         <a>
-          {" "}
           Consultar tabela de limites por centro de custo{" "}
           <ExternalLink size={12} />
         </a>

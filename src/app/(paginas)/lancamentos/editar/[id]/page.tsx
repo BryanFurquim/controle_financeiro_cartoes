@@ -24,12 +24,14 @@ import { Cartao } from "@/src/types/cartao";
 import { LancamentoMysql } from "@/src/types/lancamento";
 import { CategoriaMysql } from "@/src/types/categorias";
 import { buscarCartoes } from "@/src/lib/buscarCartoes";
+import { buscarCategorias } from "@/src/lib/buscarCategorias";
+import EstadoCarregamento from "@/src/components/EstadoCarregamento";
+import EstadoErro from "@/src/components/EstadoErro";
 import { validarLancamento } from "@/src/lib/validarLancamento";
 import Comprovante from "@/src/components/comprovantes";
 import styles from "@/src/styles/lancamentos.module.css";
 
 export default function EditarLancamento() {
-
   const params = useParams<{ id: string }>();
   const idLancamento = params.id;
   const router = useRouter();
@@ -51,105 +53,113 @@ export default function EditarLancamento() {
 
   const [comprovante, setComprovante] = useState<File | null>(null);
 
-  const [comprovanteAtual, setComprovanteAtual] =
-    useState<string | null>(null);
+  const [comprovanteAtual, setComprovanteAtual] = useState<string | null>(null);
 
   const [mensagemValidacao, setMensagemValidacao] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erroBusca, setErroBusca] = useState("");
   const [salvando, setSalvando] = useState(false);
-
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
+    let ativo = true;
 
-    async function carregarDados() {
+    const api =
+      "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
 
-      setCarregando(true);
-      setErroBusca("");
+    Promise.all([
+      buscarCartoes(),
+      buscarCategorias(),
+      fetch(
+        `${api}/buscarLancamento.php?id=${encodeURIComponent(idLancamento)}`,
+        { cache: "no-store" },
+      ),
+      fetch(`${api}/listarLancamentos.php`, {
+        cache: "no-store",
+      }),
+    ])
+      .then(
+        async ([
+          dadosCartoes,
+          dadosCategorias,
+          respostaLancamento,
+          respostaLancamentos,
+        ]) => {
+          if (respostaLancamento.status === 404) {
+            throw new Error("Lançamento não encontrado.");
+          }
 
-      try {
+          if (!respostaLancamento.ok || !respostaLancamentos.ok) {
+            throw new Error("Não foi possível carregar o lançamento.");
+          }
 
-        const dadosCartoes = await buscarCartoes();
+          const dadosLancamento: LancamentoMysql =
+            await respostaLancamento.json();
 
-        const respostaCategorias = await fetch(
-          "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarCategorias.php",
-          { cache: "no-store" }
-        );
+          const dadosLancamentos: LancamentoMysql[] =
+            await respostaLancamentos.json();
 
-        const respostaLancamento = await fetch(
-          `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/buscarLancamento.php?id=${idLancamento}`,
-          { cache: "no-store" }
-        );
+          if (!ativo) return;
 
-        const respostaLancamentos = await fetch(
-          "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarLancamentos.php",
-          { cache: "no-store" }
-        );
+          if (!dadosLancamento || !dadosLancamento.id) {
+            throw new Error("Lançamento não encontrado.");
+          }
 
-        if (
-          !respostaCategorias.ok ||
-          !respostaLancamento.ok ||
-          !respostaLancamentos.ok
-        ) {
-          throw new Error("Erro ao carregar os dados");
-        }
+          setCartoes(dadosCartoes);
+          setCategorias(dadosCategorias);
+          setLancamentos(dadosLancamentos);
+          setLancamentoOriginal(dadosLancamento);
 
-        const dadosCategorias: CategoriaMysql[] =
-          await respostaCategorias.json();
+          setCartaoSelecionadoId(String(dadosLancamento.cartao_id));
+          setCategoriaSelecionada(dadosLancamento.categoria);
+          setValorCompra(String(dadosLancamento.valor));
+          setDataDespesa(dadosLancamento.data_despesa);
+          setEstabelecimento(dadosLancamento.estabelecimento);
+          setFinalidade(dadosLancamento.finalidade);
+          setComprovanteAtual(dadosLancamento.comprovante);
+          setComprovante(null);
 
-        const dadosLancamento: LancamentoMysql =
-          await respostaLancamento.json();
+          setBeneficiarioSelecionado(
+            `${dadosLancamento.solicitante.trim()} — ${(dadosLancamento.departamento ?? "").trim()}`,
+          );
 
-        const dadosLancamentos: LancamentoMysql[] =
-          await respostaLancamentos.json();
-
-        setCartoes(dadosCartoes);
-        setCategorias(dadosCategorias);
-        setLancamentos(dadosLancamentos);
-        setLancamentoOriginal(dadosLancamento);
-
-
-        setCartaoSelecionadoId(
-          String(dadosLancamento.cartao_id)
-        );
-
-        setCategoriaSelecionada(dadosLancamento.categoria);
-        setValorCompra(String(dadosLancamento.valor));
-        setDataDespesa(dadosLancamento.data_despesa);
-        setEstabelecimento(dadosLancamento.estabelecimento);
-        setFinalidade(dadosLancamento.finalidade);
-        setComprovanteAtual(dadosLancamento.comprovante);
-
-        setBeneficiarioSelecionado(
-          `${dadosLancamento.solicitante.trim()} — ${(dadosLancamento.departamento ?? "").trim()}`
-        );
-
-      } catch (erro) {
+          setMensagemValidacao("");
+          setErroBusca("");
+        },
+      )
+      .catch((erro) => {
+        if (!ativo) return;
 
         console.error("Erro ao carregar lançamento:", erro);
 
         setErroBusca(
-          "Não foi possível carregar o lançamento."
+          erro instanceof Error && erro.message === "Lançamento não encontrado."
+            ? erro.message
+            : "Não foi possível carregar o lançamento.",
         );
+      })
+      .finally(() => {
+        if (ativo) {
+          setCarregando(false);
+        }
+      });
 
-      } finally {
+    return () => {
+      ativo = false;
+    };
+  }, [idLancamento, tentativa]);
 
-        setCarregando(false);
-
-      }
-    }
-
-    carregarDados();
-
-  }, [idLancamento]);
-
+  function tentarNovamente() {
+    setCarregando(true);
+    setErroBusca("");
+    setTentativa((anterior) => anterior + 1);
+  }
 
   const cartaoSelecionado = cartoes.find(
-    (cartao) => cartao.id === cartaoSelecionadoId
+    (cartao) => cartao.id === cartaoSelecionadoId,
   );
 
   const valorNumerico = Number(valorCompra);
-
 
   const mesDespesa = dataDespesa.slice(0, 7);
 
@@ -158,16 +168,11 @@ export default function EditarLancamento() {
       (lancamento) =>
         String(lancamento.cartao_id) === cartaoSelecionadoId &&
         String(lancamento.id) !== idLancamento &&
-        lancamento.data_despesa.slice(0, 7) === mesDespesa
+        lancamento.data_despesa.slice(0, 7) === mesDespesa,
     )
-    .reduce(
-      (total, lancamento) =>
-        total + Number(lancamento.valor),
-      0
-    );
+    .reduce((total, lancamento) => total + Number(lancamento.valor), 0);
 
-  const saldoDisponivel =
-    (cartaoSelecionado?.limite ?? 0) - totalGasto;
+  const saldoDisponivel = (cartaoSelecionado?.limite ?? 0) - totalGasto;
 
   const dentroDoLimite =
     cartaoSelecionado !== undefined &&
@@ -181,25 +186,53 @@ export default function EditarLancamento() {
   const beneficiarioOriginalExiste = cartoes.some(
     (cartao) =>
       `${cartao.responsavel.trim()} — ${cartao.departamento.trim()}` ===
-      beneficiarioOriginal
+      beneficiarioOriginal,
   );
 
 
-  if (carregando) {
-    return <p>Carregando lançamento...</p>;
-  }
+if (carregando) {
+  return (
+    <EstadoCarregamento
+      titulo="Carregando lançamento..."
+      descricao="Aguarde enquanto buscamos os dados para edição."
+    />
+  );
+}
 
-  if (erroBusca) {
-    return <p>{erroBusca}</p>;
-  }
+if (erroBusca) {
+  return (
+    <EstadoErro
+      titulo={erroBusca}
+      mostrarBotaoVoltar={false}
+      onTentarNovamente={tentarNovamente}
+    />
+  );
+}
 
-  if (!lancamentoOriginal || !cartaoSelecionado) {
-    return <p>Lançamento ou cartão não encontrado.</p>;
-  }
+if (!lancamentoOriginal || !cartaoSelecionado) {
+  return (
+    <EstadoErro
+      titulo="Lançamento ou cartão não encontrado."
+      descricao="Não foi possível localizar os dados necessários para edição."
+      mostrarBotaoVoltar={false}
+      onTentarNovamente={tentarNovamente}
+    />
+  );
+}
 
+if (categorias.length === 0) {
+  return (
+    <EstadoErro
+      titulo="Nenhuma categoria cadastrada."
+      descricao="É necessário cadastrar uma categoria para editar o lançamento."
+      voltarHref="/categorias/nova"
+      voltarTexto="Cadastrar categoria"
+      onTentarNovamente={tentarNovamente}
+    />
+  );
+}
 
   function validacao() {
-
     const erro = validarLancamento({
       cartaoSelecionadoId,
       categoriaSelecionada,
@@ -210,7 +243,7 @@ export default function EditarLancamento() {
       finalidade,
       saldoDisponivel,
       comprovante,
-      comprovanteAtual
+      comprovanteAtual,
     });
 
     setMensagemValidacao(erro ?? "");
@@ -218,9 +251,7 @@ export default function EditarLancamento() {
     return erro === null;
   }
 
-
   async function salvarAlteracoes() {
-
     if (salvando || !validacao()) {
       return;
     }
@@ -235,8 +266,7 @@ export default function EditarLancamento() {
     dados.append("finalidade", finalidade.trim());
     dados.append("estabelecimento", estabelecimento.trim());
 
-    const [solicitante, departamento] =
-      beneficiarioSelecionado.split("—");
+    const [solicitante, departamento] = beneficiarioSelecionado.split("—");
 
     dados.append("solicitante", solicitante.trim());
     dados.append("departamento", departamento?.trim() ?? "");
@@ -248,23 +278,18 @@ export default function EditarLancamento() {
     setSalvando(true);
 
     try {
-
       const resposta = await fetch(
         "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarLancamento.php",
         {
           method: "POST",
-          body: dados
-        }
+          body: dados,
+        },
       );
 
       const resultado = await resposta.json();
 
       if (!resposta.ok) {
-
-        alert(
-          resultado.erro ??
-          "Não foi possível editar o lançamento."
-        );
+        alert(resultado.erro ?? "Não foi possível editar o lançamento.");
 
         return;
       }
@@ -272,25 +297,18 @@ export default function EditarLancamento() {
       alert("Lançamento editado com sucesso");
 
       router.push("/lancamentos");
-
     } catch (erro) {
-
       console.error("Erro ao editar lançamento:", erro);
 
       alert("Não foi possível editar o lançamento.");
-
     } finally {
-
       setSalvando(false);
-
     }
   }
 
   return (
     <div className={styles.paginaLancamentos}>
-
       <nav className={styles.caminho}>
-
         <Link href="/dashboard">
           <LayoutDashboard size={13} />
           Dashboard
@@ -305,25 +323,18 @@ export default function EditarLancamento() {
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>
-          Editar Lançamento
-        </span>
+        <span className={styles.caminhoAtual}>Editar Lançamento</span>
 
         <div className={styles.statusModulo}>
           <span />
           MÓDULO DE TESOURARIA ATIVO
         </div>
-
       </nav>
 
       <div className={styles.conteudoLancamento}>
-
         <div className={styles.topoFormulario}>
-
           <div>
-            <span className={styles.identificacao}>
-              AUDITORIA DE DESPESA
-            </span>
+            <span className={styles.identificacao}>AUDITORIA DE DESPESA</span>
 
             <h1>Editar Lançamento</h1>
           </div>
@@ -332,11 +343,9 @@ export default function EditarLancamento() {
             <ShieldCheck size={13} />
             Fluxo de Pré-Aprovação Contábil
           </div>
-
         </div>
 
         <div className={styles.seletorCartao}>
-
           <label htmlFor="cartao">
             Selecione o cartão do lançamento <span>*</span>
           </label>
@@ -344,37 +353,24 @@ export default function EditarLancamento() {
           <select
             id="cartao"
             value={cartaoSelecionadoId}
-            onChange={(evento) =>
-              setCartaoSelecionadoId(evento.target.value)
-            }
+            onChange={(evento) => setCartaoSelecionadoId(evento.target.value)}
           >
-
             {cartoes.map((cartao) => (
-
               <option key={cartao.id} value={cartao.id}>
-
-                {cartao.bandeira === "mastercard"
-                  ? "Mastercard"
-                  : "Visa"} •••• {cartao.final}
-
+                {cartao.bandeira === "mastercard" ? "Mastercard" : "Visa"} ••••{" "}
+                {cartao.final}
               </option>
-
             ))}
-
           </select>
-
         </div>
 
         <section className={styles.cartaoSelecionado}>
-
           <div className={styles.iconeCartao}>
             <CreditCard size={22} />
           </div>
 
           <div className={styles.dadosCartao}>
-
             <div className={styles.linhaCartao}>
-
               <strong>Cartão selecionado: </strong>
 
               <Image
@@ -389,104 +385,73 @@ export default function EditarLancamento() {
                 className={styles.bandeiraCartao}
               />
 
-              <strong>
-                •••• {cartaoSelecionado.final}
-              </strong>
+              <strong>•••• {cartaoSelecionado.final}</strong>
 
-              <span className={styles.tipoCartao}>
-                Físico Corporativo
-              </span>
-
+              <span className={styles.tipoCartao}>Físico Corporativo</span>
             </div>
 
             <span className={styles.responsavelCartao}>
-
               <UserRound size={12} />
-
               Responsável: {cartaoSelecionado.responsavel} --{" "}
               {cartaoSelecionado.departamento}
-
             </span>
-
           </div>
 
           <div className={styles.saldoDisponivel}>
-
             <div>
-
               <span>SALDO DISPONÍVEL PARA EDIÇÃO</span>
 
               <strong>
                 {saldoDisponivel.toLocaleString("pt-BR", {
                   style: "currency",
-                  currency: "BRL"
+                  currency: "BRL",
                 })}
               </strong>
-
             </div>
 
             <div className={styles.iconeSaldo}>
               <Wallet size={19} />
             </div>
-
           </div>
-
         </section>
 
         <div className={styles.formulario}>
-
           <div className={styles.caixasResposta}>
-
             <div className={styles.caixa}>
-
               <label>
                 Categoria contábil <span>*</span>
               </label>
 
               <div className={styles.caixaSelect}>
-
                 <select
                   value={categoriaSelecionada}
                   onChange={(evento) =>
                     setCategoriaSelecionada(evento.target.value)
                   }
                 >
-
                   <option value="" disabled>
                     Selecione uma categoria...
                   </option>
 
                   {categorias.map((categoria) => (
-
-                    <option
-                      key={categoria.valor}
-                      value={categoria.valor}
-                    >
+                    <option key={categoria.valor} value={categoria.valor}>
                       {categoria.nome}
                     </option>
-
                   ))}
-
                 </select>
 
                 <ChevronDown size={16} />
-
               </div>
 
-              <small>
-                Classificação para dedução IRPJ/CSLL
-              </small>
-
+              <small>Classificação para dedução IRPJ/CSLL</small>
             </div>
 
             <div className={styles.caixa}>
-
               <label>
                 Valor da compra (BRL) <span>*</span>
               </label>
 
               <div className={styles.caixaValor}>
-
                 <strong>R$</strong>
 
                 <input
@@ -495,15 +460,11 @@ export default function EditarLancamento() {
                   step="0.01"
                   placeholder="0,00"
                   value={valorCompra}
-                  onChange={(evento) =>
-                    setValorCompra(evento.target.value)
-                  }
+                  onChange={(evento) => setValorCompra(evento.target.value)}
                 />
-
               </div>
 
               {valorNumerico > 0 && (
-
                 <small
                   className={
                     dentroDoLimite
@@ -511,95 +472,66 @@ export default function EditarLancamento() {
                       : styles.mensagemErro
                   }
                 >
-
                   {dentroDoLimite ? (
-
                     <>
                       <CheckCircle2 size={12} />
                       Dentro do limite disponível no cartão
                     </>
-
                   ) : (
-
                     <>
                       <CircleHelp size={12} />
                       Valor acima do saldo disponível no cartão
                     </>
-
                   )}
-
                 </small>
-
               )}
-
             </div>
 
             <div className={styles.caixa}>
-
               <label>
                 Data da despesa <span>*</span>
               </label>
 
               <div className={styles.caixaData}>
-
                 <input
                   type="date"
                   value={dataDespesa}
-                  onChange={(evento) =>
-                    setDataDespesa(evento.target.value)
-                  }
+                  onChange={(evento) => setDataDespesa(evento.target.value)}
                 />
-
               </div>
 
               <small>Conforme cupom fiscal</small>
-
             </div>
 
             <div className={styles.caixa}>
-
               <label>
                 Estabelecimento <span>*</span>
               </label>
 
               <div className={styles.caixaInput}>
-
                 <input
                   type="text"
                   required
                   placeholder="Ex.: Atacadão, Shell, Kalunga..."
                   value={estabelecimento}
-                  onChange={(evento) =>
-                    setEstabelecimento(evento.target.value)
-                  }
+                  onChange={(evento) => setEstabelecimento(evento.target.value)}
                 />
-
               </div>
 
-              <small>
-                Nome do estabelecimento onde foi realizado o gasto
-              </small>
-
+              <small>Nome do estabelecimento onde foi realizado o gasto</small>
             </div>
-
           </div>
 
           <div className={styles.caixaSolicitante}>
-
             <div className={styles.tituloCampo}>
-
               <label>
                 Solicitado / Beneficiário <span>*</span>
               </label>
 
-              <small>
-                Identificação de portador ou centro de interesse
-              </small>
-
+              <small>Identificação de portador ou centro de interesse</small>
             </div>
 
             <div className={styles.seletorSolicitante}>
-
               <UserRound size={15} />
 
               <select
@@ -608,81 +540,57 @@ export default function EditarLancamento() {
                   setBeneficiarioSelecionado(evento.target.value)
                 }
               >
+                <option value="">Selecione um beneficiário...</option>
 
-                <option value="">
-                  Selecione um beneficiário...
-                </option>
-
-                {!beneficiarioOriginalExiste &&
-                  beneficiarioOriginal && (
-
-                    <option value={beneficiarioOriginal}>
-                      {beneficiarioOriginal}
-                    </option>
-
-                  )}
+                {!beneficiarioOriginalExiste && beneficiarioOriginal && (
+                  <option value={beneficiarioOriginal}>
+                    {beneficiarioOriginal}
+                  </option>
+                )}
 
                 {cartoes.map((cartao) => (
-
                   <option
                     key={cartao.id}
                     value={`${cartao.responsavel.trim()} — ${cartao.departamento.trim()}`}
                   >
                     {cartao.responsavel} — {cartao.departamento}
                   </option>
-
                 ))}
-
               </select>
-
             </div>
-
           </div>
 
           <div className={styles.campoFinalidade}>
-
             <div className={styles.tituloCampo}>
-
               <label>
                 Finalidade corporativa da despesa <span>*</span>
               </label>
 
-              <small>
-                {finalidade.length} / 500 caracteres
-              </small>
-
+              <small>{finalidade.length} / 500 caracteres</small>
             </div>
 
             <div className={styles.areaTexto}>
-
               <textarea
                 value={finalidade}
-                onChange={(evento) =>
-                  setFinalidade(evento.target.value)
-                }
+                onChange={(evento) => setFinalidade(evento.target.value)}
                 maxLength={500}
                 placeholder="Descreva a finalidade desta despesa..."
               />
-
             </div>
 
             <small className={styles.ajudaCampo}>
               Seja específico para auditorias internas e validação da
               conformidade fiscal (compliance).
             </small>
-
           </div>
 
           <div className={styles.secaoComprovante}>
-
             <div className={styles.tituloComprovante}>
-
               <label>
                 Comprovante fiscal / Nota <span>*</span>
               </label>
 
               <strong>Obrigatório para liquidação</strong>
-
             </div>
 
             <Comprovante
@@ -690,37 +598,24 @@ export default function EditarLancamento() {
               onChange={setComprovante}
               comprovanteAtual={comprovanteAtual}
             />
-
           </div>
 
           <div className={styles.avisoRegistro}>
-
             <div className={styles.informacaoHorario}>
-
               <Clock3 size={14} />
 
               <span>
                 A data e hora do lançamento original serão preservadas.
               </span>
-
             </div>
-
           </div>
 
           {mensagemValidacao && (
-
-            <small className={styles.mensagemErro}>
-              {mensagemValidacao}
-            </small>
-
+            <small className={styles.mensagemErro}>{mensagemValidacao}</small>
           )}
 
           <div className={styles.acoesFormulario}>
-
-            <Link
-              href="/lancamentos"
-              className={styles.botaoCancelar}
-            >
+            <Link href="/lancamentos" className={styles.botaoCancelar}>
               Cancelar
             </Link>
 
@@ -730,37 +625,25 @@ export default function EditarLancamento() {
               onClick={salvarAlteracoes}
               disabled={salvando}
             >
-
               <CheckCircle2 size={14} />
-
               Salvar alterações
-
             </button>
-
           </div>
-
         </div>
-
       </div>
 
       <div className={styles.rodapeLancamento}>
-
         <div>
-
           <CircleHelp size={13} />
-
-          Política de Reembolso e Despesas Corporativas v4.2 aprovada
-          pela Diretoria Financeira.
-
+          Política de Reembolso e Despesas Corporativas v4.2 aprovada pela
+          Diretoria Financeira.
         </div>
 
         <a>
           Consultar tabela de limites por centro de custo{" "}
           <ExternalLink size={12} />
         </a>
-
       </div>
-
     </div>
   );
 }

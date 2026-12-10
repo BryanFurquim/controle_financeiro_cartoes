@@ -494,3 +494,8 @@
   padding: 24px;
   color: #8491a5;
 }
+
+.paginacao button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
