@@ -1,73 +1,130 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+
 import { type CategoriaMysql } from "@/src/types/categorias";
+
 import {
   LayoutDashboard,
   ChevronRight,
   Shapes,
-  Search,
   CheckCircle2,
 } from "lucide-react";
-import { DynamicIcon, iconNames } from "lucide-react/dynamic";
+
 import styles from "../../../../../styles/lancamentos.module.css";
-import stylesCategorias from "../../../../../styles/categorias.module.css";
 import { validarCategoria } from "../../../../../lib/validarCategoria";
 
+import CarregamentoSeletorIcones from "../../../../../components/CarregamentoSeletorIcones";
+import EstadoCarregamento from "../../../../../components/EstadoCarregamento";
+import EstadoErro from "../../../../../components/EstadoErro";
+
+const SeletorIcones = dynamic(
+  () => import("../../../../../components/SeletorIcones"),
+  {
+    ssr: false,
+    loading: () => <CarregamentoSeletorIcones />,
+  },
+);
+
+const api =
+  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
 
 export default function EditarCategoria() {
   const params = useParams<{ id: string }>();
   const idCategoria = params.id;
-  const [categoria, setCategoria] = useState<CategoriaMysql | null>(null);
-  const [carregando, setCarregando] = useState(true);
+  const router = useRouter();
+
+  const [categoria, setCategoria] =
+    useState<CategoriaMysql | null>(null);
+
   const [nomeCategoria, setNomeCategoria] = useState("");
   const [iconeCategoria, setIconeCategoria] = useState("shapes");
-  const [buscaIcone, setBuscaIcone] = useState("");
-  const iconesFiltrados = iconNames.filter((nomeIcone) =>
-    nomeIcone.toLowerCase().includes(buscaIcone.trim().toLowerCase()),
-  );
-  const router = useRouter();
+
+  const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
-    async function buscarCategoria() {
-      try {
-        const resposta = await fetch(
-          `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/buscarCategoria.php?id=${idCategoria}`,
-        );
+    let ativo = true;
+
+    fetch(
+      `${api}/buscarCategoria.php?id=${encodeURIComponent(idCategoria)}`,
+      {
+        cache: "no-store",
+      },
+    )
+      .then(async (resposta) => {
+        if (resposta.status === 404) {
+          throw new Error("Categoria não encontrada.");
+        }
 
         if (!resposta.ok) {
-          throw new Error("Não foi possível buscar a categoria");
+          throw new Error(
+            "Não foi possível buscar a categoria.",
+          );
         }
 
         const dados: CategoriaMysql = await resposta.json();
-        setCategoria(dados);
-        setNomeCategoria(dados.nome);
-        setIconeCategoria(dados.icone || "shapes");
-      } catch (erro) {
-        console.error("Erro ao buscar categoria", erro);
-      } finally {
-        setCarregando(false);
-      }
-    }
-    buscarCategoria();
-  }, [idCategoria]);
+
+        return dados;
+      })
+      .then((dados) => {
+        if (ativo) {
+          setCategoria(dados);
+          setNomeCategoria(dados.nome);
+          setIconeCategoria(dados.icone || "shapes");
+          setErro("");
+        }
+      })
+      .catch((erro) => {
+        if (ativo) {
+          console.error("Erro ao buscar categoria:", erro);
+
+          setErro(
+            erro instanceof Error
+              ? erro.message
+              : "Não foi possível carregar a categoria.",
+          );
+        }
+      })
+      .finally(() => {
+        if (ativo) {
+          setCarregando(false);
+        }
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [idCategoria, tentativa]);
+
+  function tentarNovamente() {
+    setCarregando(true);
+    setErro("");
+    setTentativa((anterior) => anterior + 1);
+  }
 
   async function salvarAlteracoes() {
+    if (salvando || !categoria) {
+      return;
+    }
 
-  const nome = nomeCategoria.trim();
-  
-const erro = validarCategoria({
-  nome: nome,
-  icone: iconeCategoria
-});
+    const nome = nomeCategoria.trim();
 
-if (erro !== null) {
-  alert(erro);
-  return;
-}
+    const erroValidacao = validarCategoria({
+      nome: nome,
+      icone: iconeCategoria,
+    });
+
+    if (erroValidacao !== null) {
+      alert(erroValidacao);
+      return;
+    }
 
     const dados = new FormData();
 
@@ -78,38 +135,38 @@ if (erro !== null) {
     setSalvando(true);
 
     try {
-
-        const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarCategoria.php",
+      const resposta = await fetch(
+        `${api}/editarCategoria.php`,
         {
-            method: "POST",
-            body: dados,
-        }
-        );
+          method: "POST",
+          body: dados,
+        },
+      );
 
-        const resultado: {
+      const resultado: {
         erro?: string;
         sucesso?: boolean;
         mensagem?: string;
-        } = await resposta.json();
+      } = await resposta.json();
 
-        if (!resposta.ok) {
-        alert(resultado.erro ?? "Não foi possível atualizar a categoria.");
+      if (!resposta.ok) {
+        alert(
+          resultado.erro ??
+            "Não foi possível atualizar a categoria.",
+        );
+
         return;
-        }
+      }
 
-        router.push("/categorias");
-
+      router.push("/categorias");
     } catch (erro) {
+      console.error("Erro ao atualizar categoria:", erro);
 
-        console.error("Erro ao atualizar categoria:", erro);
-
-        alert("Não foi possível conectar ao servidor.");
-
+      alert("Não foi possível conectar ao servidor.");
     } finally {
-        setSalvando(false);
+      setSalvando(false);
     }
-    }
+  }
 
   return (
     <div className={styles.paginaLancamentos}>
@@ -128,22 +185,34 @@ if (erro !== null) {
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>Editar Categoria</span>
+        <span className={styles.caminhoAtual}>
+          Editar Categoria
+        </span>
       </nav>
 
       <div className={styles.conteudoLancamento}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>ADMINISTRAÇÃO</span>
+            <span className={styles.identificacao}>
+              ADMINISTRAÇÃO
+            </span>
 
             <h1>Editar Categoria</h1>
           </div>
         </div>
 
         {carregando ? (
-          <p>Carregando categoria...</p>
-        ) : !categoria ? (
-          <p>Categoria não encontrada.</p>
+          <EstadoCarregamento
+            titulo="Carregando categoria..."
+            descricao="Aguarde enquanto buscamos os dados da categoria."
+          />
+        ) : erro || !categoria ? (
+          <EstadoErro
+            titulo={erro || "Categoria não encontrada."}
+            voltarHref="/categorias"
+            voltarTexto="Voltar às categorias"
+            onTentarNovamente={tentarNovamente}
+          />
         ) : (
           <div className={styles.formulario}>
             <div className={styles.caixa}>
@@ -156,76 +225,39 @@ if (erro !== null) {
                   type="text"
                   placeholder="Ex.: Manutenção"
                   value={nomeCategoria}
-                  onChange={(evento) => setNomeCategoria(evento.target.value)}
+                  onChange={(evento) =>
+                    setNomeCategoria(evento.target.value)
+                  }
                   maxLength={120}
                   required
                 />
               </div>
             </div>
 
-            <div className={stylesCategorias.seletorIcones}>
-              <label>
-                Escolha um ícone <span>*</span>
-              </label>
-
-              <div className={stylesCategorias.pesquisaIcones}>
-                <Search size={16} />
-
-                <input
-                  type="text"
-                  placeholder="Pesquisar ícones..."
-                  value={buscaIcone}
-                  onChange={(evento) => setBuscaIcone(evento.target.value)}
-                />
-              </div>
-
-              <div className={stylesCategorias.gradeIcones}>
-                {iconesFiltrados.map((nomeIcone) => (
-                  <button
-                    key={nomeIcone}
-                    type="button"
-                    title={nomeIcone}
-                    aria-label={`Selecionar ícone ${nomeIcone}`}
-                    className={`${stylesCategorias.opcaoIcone} ${
-                      iconeCategoria === nomeIcone
-                        ? stylesCategorias.iconeSelecionado
-                        : ""
-                    }`}
-                    onClick={() => setIconeCategoria(nomeIcone)}
-                  >
-                    <DynamicIcon name={nomeIcone} size={24} />
-                  </button>
-                ))}
-
-                {iconesFiltrados.length === 0 && (
-                  <p>Nenhum ícone encontrado.</p>
-                )}
-              </div>
-
-              <div className={stylesCategorias.previaIcone}>
-                <span>Ícone selecionado:</span>
-
-                <DynamicIcon
-                  name={
-                    iconNames.find(
-                      (nomeIcone) => nomeIcone === iconeCategoria,
-                    ) ?? "shapes"
-                  }
-                  size={23}
-                />
-
-                <strong>{iconeCategoria}</strong>
-              </div>
-            </div>
+            <SeletorIcones
+              iconeSelecionado={iconeCategoria}
+              onSelecionar={setIconeCategoria}
+            />
 
             <div className={styles.acoesFormulario}>
-              <Link href="/categorias" className={styles.botaoCancelar}>
+              <Link
+                href="/categorias"
+                className={styles.botaoCancelar}
+              >
                 Cancelar
               </Link>
 
-              <button type="button" className={styles.botaoCadastrar} onClick={salvarAlteracoes} disabled={salvando}>
+              <button
+                type="button"
+                className={styles.botaoCadastrar}
+                onClick={salvarAlteracoes}
+                disabled={salvando}
+              >
                 <CheckCircle2 size={14} />
-                Salvar alterações
+
+                {salvando
+                  ? "Salvando..."
+                  : "Salvar alterações"}
               </button>
             </div>
           </div>

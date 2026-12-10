@@ -322,3 +322,28 @@
   height: 100%;
   object-fit: cover;
 }
+
+
+
+.botaoCarregarIcones {
+  margin-left: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border: 1px solid #c8dcf7;
+  border-radius: 8px;
+  background: #daddfa;
+  color: #173fae;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.botaoCarregarIcones:hover {
+  background: #e9edff;
+  border-color: #8099e9;
+  color: #1742bd;
+}
