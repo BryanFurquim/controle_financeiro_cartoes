@@ -21,6 +21,8 @@ import { type Cartao } from "../../../../../types/cartao";
 import { type Usuario } from "../../../../../types/usuario";
 import { buscarCartoes } from "../../../../../lib/buscarCartoes";
 import styles from "../../../../../styles/retiradas.module.css";
+import EstadoCarregamento from "@/src/components/EstadoCarregamento";
+import EstadoErro from "@/src/components/EstadoErro";
 
 const api =
   "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
@@ -43,9 +45,7 @@ export default function RegistrarRetirada() {
       try {
         const cartoes = await buscarCartoes();
 
-        const cartaoEncontrado = cartoes.find(
-          (item) => item.id === idCartao,
-        );
+        const cartaoEncontrado = cartoes.find((item) => item.id === idCartao);
 
         if (!cartaoEncontrado) {
           setErro("Cartão não encontrado.");
@@ -59,10 +59,9 @@ export default function RegistrarRetirada() {
           return;
         }
 
-        const resposta = await fetch(
-          `${api}/listarUsuarios.php`,
-          { cache: "no-store" },
-        );
+        const resposta = await fetch(`${api}/listarUsuarios.php`, {
+          cache: "no-store",
+        });
 
         if (!resposta.ok) {
           throw new Error("Erro ao buscar usuários.");
@@ -100,13 +99,10 @@ export default function RegistrarRetirada() {
     setErro("");
 
     try {
-      const resposta = await fetch(
-        `${api}/registrarRetirada.php`,
-        {
-          method: "POST",
-          body: dados,
-        },
-      );
+      const resposta = await fetch(`${api}/registrarRetirada.php`, {
+        method: "POST",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 
@@ -128,30 +124,31 @@ export default function RegistrarRetirada() {
 
   if (carregando) {
     return (
-      <div className={styles.carregando}>
-        Carregando dados...
-      </div>
+      <EstadoCarregamento
+        titulo="Carregando dados da retirada..."
+        descricao="Aguarde enquanto buscamos o cartão e os usuários."
+      />
     );
   }
 
   if (!cartao || cartao.emUso) {
     return (
-      <div className={styles.conteudo}>
-        <p className={styles.mensagemErro}>
-          <CircleAlert size={15} />
-          {erro}
-        </p>
-
-        <Link
-          href={`/cartoes/${idCartao}`}
-          className={styles.botaoCancelar}
-        >
-          Voltar aos detalhes do cartão
-        </Link>
-      </div>
+      <EstadoErro
+        titulo={erro || "Cartão indisponível para retirada."}
+        mostrarBotaoVoltar={false}
+      />
     );
   }
 
+  if (usuarios.length === 0) {
+    return (
+      <EstadoErro
+        titulo={erro || "Nenhum usuário cadastrado."}
+        descricao="Verifique os dados necessários para registrar a retirada."
+        mostrarBotaoVoltar={false}
+      />
+    );
+  }
   return (
     <main className={styles.pagina}>
       <nav className={styles.caminho}>
@@ -169,29 +166,23 @@ export default function RegistrarRetirada() {
 
         <ChevronRight size={13} />
 
-        <Link href={`/cartoes/${idCartao}`}>
-          Detalhes do cartão
-        </Link>
+        <Link href={`/cartoes/${idCartao}`}>Detalhes do cartão</Link>
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>
-          Registrar retirada
-        </span>
+        <span className={styles.caminhoAtual}>Registrar retirada</span>
       </nav>
 
       <div className={styles.conteudo}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>
-              CONTROLE DE CUSTÓDIA
-            </span>
+            <span className={styles.identificacao}>CONTROLE DE CUSTÓDIA</span>
 
             <h1>Registrar retirada</h1>
 
             <p className={styles.descricao}>
-              Selecione o colaborador que ficará responsável
-              pela utilização do cartão corporativo.
+              Selecione o colaborador que ficará responsável pela utilização do
+              cartão corporativo.
             </p>
           </div>
 
@@ -221,15 +212,11 @@ export default function RegistrarRetirada() {
               />
 
               <strong>
-                {cartao.bandeira === "mastercard"
-                  ? "Mastercard"
-                  : "Visa"}{" "}
-                •••• {cartao.final}
+                {cartao.bandeira === "mastercard" ? "Mastercard" : "Visa"} ••••{" "}
+                {cartao.final}
               </strong>
 
-              <span className={styles.tipoCartao}>
-                Físico Corporativo
-              </span>
+              <span className={styles.tipoCartao}>Físico Corporativo</span>
             </div>
 
             <span className={styles.responsavelCartao}>
@@ -240,9 +227,7 @@ export default function RegistrarRetirada() {
             </span>
           </div>
 
-          <div
-            className={`${styles.status} ${styles.disponivel}`}
-          >
+          <div className={`${styles.status} ${styles.disponivel}`}>
             <span className={styles.ponto} />
             Disponível na Tesouraria
           </div>
@@ -271,15 +256,10 @@ export default function RegistrarRetirada() {
                 }
                 disabled={salvando || usuarios.length === 0}
               >
-                <option value="">
-                  Selecione um colaborador
-                </option>
+                <option value="">Selecione um colaborador</option>
 
                 {usuarios.map((usuario) => (
-                  <option
-                    key={usuario.id}
-                    value={usuario.id}
-                  >
+                  <option key={usuario.id} value={usuario.id}>
                     {usuario.nome}
                   </option>
                 ))}
@@ -300,18 +280,14 @@ export default function RegistrarRetirada() {
               <strong>Registro de custódia</strong>
 
               <p>
-                A data e a hora da retirada serão registradas
-                automaticamente. O cartão permanecerá em uso
-                até que sua devolução seja registrada.
+                A data e a hora da retirada serão registradas automaticamente. O
+                cartão permanecerá em uso até que sua devolução seja registrada.
               </p>
             </div>
           </div>
 
           {erro && (
-            <div
-              className={styles.mensagemErro}
-              role="alert"
-            >
+            <div className={styles.mensagemErro} role="alert">
               <CircleAlert size={15} />
               {erro}
             </div>
@@ -332,9 +308,7 @@ export default function RegistrarRetirada() {
             >
               <ArrowRightLeft size={15} />
 
-              {salvando
-                ? "Registrando..."
-                : "Confirmar retirada"}
+              {salvando ? "Registrando..." : "Confirmar retirada"}
             </button>
           </div>
         </form>
@@ -342,8 +316,7 @@ export default function RegistrarRetirada() {
 
       <footer className={styles.rodape}>
         <LockKeyhole size={12} />
-        Registro interno de movimentação de cartões
-        corporativos.
+        Registro interno de movimentação de cartões corporativos.
       </footer>
     </main>
   );

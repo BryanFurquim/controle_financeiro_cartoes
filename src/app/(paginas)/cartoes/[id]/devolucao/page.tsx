@@ -20,6 +20,8 @@ import {
 import { type Cartao } from "../../../../../types/cartao";
 import { buscarCartoes } from "../../../../../lib/buscarCartoes";
 import styles from "../../../../../styles/retiradas.module.css";
+import EstadoCarregamento from "@/src/components/EstadoCarregamento";
+import EstadoErro from "@/src/components/EstadoErro";
 
 const api =
   "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
@@ -40,9 +42,7 @@ export default function RegistrarDevolucao() {
       try {
         const cartoes = await buscarCartoes();
 
-        const cartaoEncontrado = cartoes.find(
-          (item) => item.id === idCartao,
-        );
+        const cartaoEncontrado = cartoes.find((item) => item.id === idCartao);
 
         if (!cartaoEncontrado) {
           setErro("Cartão não encontrado.");
@@ -51,10 +51,7 @@ export default function RegistrarDevolucao() {
 
         setCartao(cartaoEncontrado);
 
-        if (
-          !cartaoEncontrado.emUso ||
-          !cartaoEncontrado.retiradaId
-        ) {
+        if (!cartaoEncontrado.emUso || !cartaoEncontrado.retiradaId) {
           setErro("Este cartão não possui uma retirada ativa.");
         }
       } catch {
@@ -68,12 +65,7 @@ export default function RegistrarDevolucao() {
   }, [idCartao]);
 
   async function registrarDevolucao() {
-    if (
-      !cartao ||
-      !cartao.emUso ||
-      !cartao.retiradaId ||
-      salvando
-    ) {
+    if (!cartao || !cartao.emUso || !cartao.retiradaId || salvando) {
       return;
     }
 
@@ -86,13 +78,10 @@ export default function RegistrarDevolucao() {
     setErro("");
 
     try {
-      const resposta = await fetch(
-        `${api}/registrarDevolucao.php`,
-        {
-          method: "POST",
-          body: dados,
-        },
-      );
+      const resposta = await fetch(`${api}/registrarDevolucao.php`, {
+        method: "POST",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 
@@ -114,30 +103,21 @@ export default function RegistrarDevolucao() {
 
   if (carregando) {
     return (
-      <div className={styles.carregando}>
-        Carregando dados...
-      </div>
+      <EstadoCarregamento
+        titulo="Carregando dados da devolução..."
+        descricao="Aguarde enquanto buscamos a retirada ativa."
+      />
     );
   }
 
   if (!cartao || !cartao.emUso || !cartao.retiradaId) {
     return (
-      <div className={styles.conteudo}>
-        <p className={styles.mensagemErro}>
-          <CircleAlert size={15} />
-          {erro}
-        </p>
-
-        <Link
-          href={`/cartoes/${idCartao}`}
-          className={styles.botaoCancelar}
-        >
-          Voltar aos detalhes do cartão
-        </Link>
-      </div>
+      <EstadoErro
+        titulo={erro || "Nenhuma retirada ativa encontrada."}
+        mostrarBotaoVoltar={false}
+      />
     );
   }
-
   return (
     <main className={styles.pagina}>
       <nav className={styles.caminho}>
@@ -155,29 +135,22 @@ export default function RegistrarDevolucao() {
 
         <ChevronRight size={13} />
 
-        <Link href={`/cartoes/${idCartao}`}>
-          Detalhes do cartão
-        </Link>
+        <Link href={`/cartoes/${idCartao}`}>Detalhes do cartão</Link>
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>
-          Registrar devolução
-        </span>
+        <span className={styles.caminhoAtual}>Registrar devolução</span>
       </nav>
 
       <div className={styles.conteudo}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>
-              CONTROLE DE CUSTÓDIA
-            </span>
+            <span className={styles.identificacao}>CONTROLE DE CUSTÓDIA</span>
 
             <h1>Registrar devolução</h1>
 
             <p className={styles.descricao}>
-              Confirme a devolução do cartão corporativo
-              à Tesouraria.
+              Confirme a devolução do cartão corporativo à Tesouraria.
             </p>
           </div>
 
@@ -207,15 +180,11 @@ export default function RegistrarDevolucao() {
               />
 
               <strong>
-                {cartao.bandeira === "mastercard"
-                  ? "Mastercard"
-                  : "Visa"}{" "}
-                •••• {cartao.final}
+                {cartao.bandeira === "mastercard" ? "Mastercard" : "Visa"} ••••{" "}
+                {cartao.final}
               </strong>
 
-              <span className={styles.tipoCartao}>
-                Físico Corporativo
-              </span>
+              <span className={styles.tipoCartao}>Físico Corporativo</span>
             </div>
 
             <span className={styles.responsavelCartao}>
@@ -226,9 +195,7 @@ export default function RegistrarDevolucao() {
             </span>
           </div>
 
-          <div
-            className={`${styles.status} ${styles.emUso}`}
-          >
+          <div className={`${styles.status} ${styles.emUso}`}>
             <span className={styles.ponto} />
             Em uso
           </div>
@@ -247,9 +214,7 @@ export default function RegistrarDevolucao() {
             <div className={styles.usuarioAtual}>
               <UserRound size={16} />
 
-              <strong>
-                {cartao.retiradoPor ?? "Não identificado"}
-              </strong>
+              <strong>{cartao.retiradoPor ?? "Não identificado"}</strong>
             </div>
 
             <small className={styles.ajudaCampo}>
@@ -264,19 +229,15 @@ export default function RegistrarDevolucao() {
               <strong>Registro de devolução</strong>
 
               <p>
-                A data e a hora da devolução serão registradas
-                automaticamente. Após a confirmação, o cartão
-                ficará novamente disponível na Tesouraria.
-                O histórico da retirada será preservado.
+                A data e a hora da devolução serão registradas automaticamente.
+                Após a confirmação, o cartão ficará novamente disponível na
+                Tesouraria. O histórico da retirada será preservado.
               </p>
             </div>
           </div>
 
           {erro && (
-            <div
-              className={styles.mensagemErro}
-              role="alert"
-            >
+            <div className={styles.mensagemErro} role="alert">
               <CircleAlert size={15} />
               {erro}
             </div>
@@ -297,9 +258,7 @@ export default function RegistrarDevolucao() {
             >
               <ArrowRightLeft size={15} />
 
-              {salvando
-                ? "Registrando..."
-                : "Confirmar devolução"}
+              {salvando ? "Registrando..." : "Confirmar devolução"}
             </button>
           </div>
         </form>
@@ -307,8 +266,7 @@ export default function RegistrarDevolucao() {
 
       <footer className={styles.rodape}>
         <LockKeyhole size={12} />
-        Registro interno de movimentação de cartões
-        corporativos.
+        Registro interno de movimentação de cartões corporativos.
       </footer>
     </main>
   );

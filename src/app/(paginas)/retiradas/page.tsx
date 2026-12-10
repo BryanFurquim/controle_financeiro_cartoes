@@ -11,6 +11,8 @@ import {
   type RetiradaMysql,
   converterRetirada,
 } from "../../../types/retirada";
+import EstadoCarregamento from "@/src/components/EstadoCarregamento";
+import EstadoErro from "@/src/components/EstadoErro";
 
 const api =
   "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
@@ -61,9 +63,12 @@ export default function RetiradasPage() {
       </div>
 
       {carregando ? (
-        <p>Carregando histórico de retiradas...</p>
+        <EstadoCarregamento
+          titulo="Carregando histórico de retiradas..."
+          descricao="Aguarde enquanto buscamos os registros."
+        />
       ) : erro ? (
-        <p role="alert">{erro}</p>
+        <EstadoErro titulo={erro} mostrarBotaoVoltar={false} />
       ) : (
         <HistoricoRetiradas retiradas={retiradas} />
       )}
