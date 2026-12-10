@@ -1,0 +1,97 @@
+.estadoPagina {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 320px;
+  padding: 32px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  text-align: center;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.estadoPagina h2 {
+  font-size: 17px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+
+.estadoPagina p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+.iconeCarregamento {
+  color: #2563eb;
+  animation: girarCarregamento 1s linear infinite;
+}
+
+.iconeErro {
+  color: #dc2626;
+}
+
+.acoesEstado {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.botaoPrimario,
+.botaoSecundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.botaoPrimario {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: 1px solid #2563eb;
+}
+
+.botaoPrimario:hover {
+  background-color: #1d4ed8;
+}
+
+.botaoSecundario {
+  background-color: #ffffff;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.botaoSecundario:hover {
+  background-color: #f8fafc;
+}
+
+@keyframes girarCarregamento {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iconeCarregamento {
+    animation: none;
+  }
+}
