@@ -1,65 +1,89 @@
+
 "use client";
 
-import { ReactNode, useState, useEffect } from "react";
+import { type ReactNode, useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+
 import {
   CreditCard,
   Shapes,
   UsersRound,
 } from "lucide-react";
+
 import styles from "../styles/cartoes.module.css";
+
+import { buscarCartoes } from "../lib/buscarCartoes";
+import { buscarCategorias } from "../lib/buscarCategorias";
+import { buscarUsuarios } from "../lib/buscarUsuarios";
 
 type AdministracaoProps = {
   children: ReactNode;
 };
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
-
 export default function Administracao({
   children,
 }: AdministracaoProps) {
-
   const pathname = usePathname();
 
-  const [totalCartoes, setTotalCartoes] = useState<number | null>(null);
-  const [totalCategorias, setTotalCategorias] = useState<number | null>(null);
-  const [totalUsuarios, setTotalUsuarios] = useState<number | null>(null);
+  const [totalCartoes, setTotalCartoes] =
+    useState<number | null>(null);
+
+  const [totalCategorias, setTotalCategorias] =
+    useState<number | null>(null);
+
+  const [totalUsuarios, setTotalUsuarios] =
+    useState<number | null>(null);
 
   useEffect(() => {
+    let ativo = true;
+    let ultimaConsulta = 0;
 
     async function buscarTotais() {
-      try {
-        const respostas = await Promise.all([
-          fetch(`${api}/listarCartoes.php`, {
-            cache: "no-store",
-          }),
+      const consultaAtual = ++ultimaConsulta;
 
-          fetch(`${api}/listarCategorias.php`, {
-            cache: "no-store",
-          }),
-
-          fetch(`${api}/listarUsuarios.php`, {
-            cache: "no-store",
-          }),
+      const [cartoes, categorias, usuarios] =
+        await Promise.allSettled([
+          buscarCartoes(),
+          buscarCategorias(),
+          buscarUsuarios(),
         ]);
 
-        if (respostas.some((resposta) => !resposta.ok)) {
-          throw new Error("Erro ao buscar totais.");
-        }
+      if (!ativo || consultaAtual !== ultimaConsulta) {
+        return;
+      }
 
-        const [cartoes, categorias, usuarios] =
-          await Promise.all(
-            respostas.map((resposta) => resposta.json())
-          );
+      if (cartoes.status === "fulfilled") {
+        setTotalCartoes(cartoes.value.length);
+      } else {
+        setTotalCartoes(null);
 
-        setTotalCartoes(cartoes.length);
-        setTotalCategorias(categorias.length);
-        setTotalUsuarios(usuarios.length);
+        console.error(
+          "Erro ao buscar total de cartões:",
+          cartoes.reason,
+        );
+      }
 
-      } catch (erro) {
-        console.error("Erro ao buscar totais:", erro);
+      if (categorias.status === "fulfilled") {
+        setTotalCategorias(categorias.value.length);
+      } else {
+        setTotalCategorias(null);
+
+        console.error(
+          "Erro ao buscar total de categorias:",
+          categorias.reason,
+        );
+      }
+
+      if (usuarios.status === "fulfilled") {
+        setTotalUsuarios(usuarios.value.length);
+      } else {
+        setTotalUsuarios(null);
+
+        console.error(
+          "Erro ao buscar total de usuários:",
+          usuarios.reason,
+        );
       }
     }
 
@@ -67,36 +91,38 @@ export default function Administracao({
 
     window.addEventListener(
       "atualizarAdministracao",
-      buscarTotais
+      buscarTotais,
     );
 
     return () => {
+      ativo = false;
+
       window.removeEventListener(
         "atualizarAdministracao",
-        buscarTotais
+        buscarTotais,
       );
     };
-
   }, [pathname]);
 
   const paginaAtual = pathname.startsWith("/cartoes")
     ? "Cartões"
     : pathname.startsWith("/categorias")
-    ? "Categoria de gastos"
-    : "Usuários do sistema";
+      ? "Categoria de gastos"
+      : "Usuários do sistema";
 
   return (
     <div className={styles.pagina}>
-
       <header className={styles.topoPagina}>
-
         <div className={styles.introducao}>
-
           <div className={styles.pgAtual}>
             <span>CONTROLE INTERNO</span>
+
             <span className={styles.separador}>/</span>
+
             <span>ADMINISTRAÇÃO</span>
+
             <span className={styles.separador}>/</span>
+
             <span>{paginaAtual.toUpperCase()}</span>
           </div>
 
@@ -106,32 +132,31 @@ export default function Administracao({
             Gerenciamento de cartões corporativos,
             categorias de despesas e usuários autorizados
           </p>
-
         </div>
 
         <div className={styles.statusHeader}>
           <div className={styles.infoAuditoria}>
-
             <span className={styles.auditoria}>
               <span className={styles.pontoVerde}></span>
+
               Auditoria Ativa
             </span>
 
             <span className={styles.sincronizacao}>
-              Última sincronização: <strong>Hoje 14:51</strong>
+              Última sincronização:{" "}
+              <strong>Hoje 14:51</strong>
             </span>
-
           </div>
         </div>
-
       </header>
 
       <nav className={styles.abas}>
-
         <Link
           href="/cartoes"
           className={`${styles.aba} ${
-            pathname === "/cartoes" ? styles.abaAtiva : ""
+            pathname === "/cartoes"
+              ? styles.abaAtiva
+              : ""
           }`}
         >
           <CreditCard size={15} />
@@ -163,7 +188,9 @@ export default function Administracao({
         <Link
           href="/usuarios"
           className={`${styles.aba} ${
-            pathname === "/usuarios" ? styles.abaAtiva : ""
+            pathname === "/usuarios"
+              ? styles.abaAtiva
+              : ""
           }`}
         >
           <UsersRound size={15} />
@@ -174,13 +201,9 @@ export default function Administracao({
             {totalUsuarios ?? "—"}
           </span>
         </Link>
-
       </nav>
 
-      <main>
-        {children}
-      </main>
-
+      <main>{children}</main>
     </div>
   );
 }

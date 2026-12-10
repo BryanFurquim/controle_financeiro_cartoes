@@ -15,6 +15,8 @@ import { validarUsuario } from "@/src/lib/validarUsuario";
 import { useRouter, useParams } from "next/navigation";
 import FotoPerfil from "../../../../../components/FotoPerfil";
 import { type UsuarioMysql } from "@/src/types/usuario";
+import EstadoCarregamento from "@/src/components/EstadoCarregamento";
+import EstadoErro from "@/src/components/EstadoErro";
 
 export default function EditarUsuario() {
   const [nome, setNome] = useState("");
@@ -29,111 +31,111 @@ export default function EditarUsuario() {
   const params = useParams<{ id: string }>();
   const idUsuario = params.id;
 
-const [salvando, setSalvando ] = useState(false);
+  const [salvando, setSalvando] = useState(false);
 
-const [fotoPerfil, setFotoPerfil] = useState<File | null>(null);
+  const [fotoPerfil, setFotoPerfil] = useState<File | null>(null);
 
-const [fotoAtual, setFotoAtual] = useState<string | null>(null);
-const [carregando, setCarregando] = useState(true);
-const [erroBusca, setErroBusca] = useState("");
+  const [fotoAtual, setFotoAtual] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erroBusca, setErroBusca] = useState("");
 
-const [removerFoto, setRemoverFoto] = useState(false);
+  const [removerFoto, setRemoverFoto] = useState(false);
 
-useEffect(() => {
-  async function buscarUsuario() {
-    try {
-      const resposta = await fetch(
-        `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/buscarUsuario.php?id=${idUsuario}`
-      );
+  useEffect(() => {
+    async function buscarUsuario() {
+      try {
+        const resposta = await fetch(
+          `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/buscarUsuario.php?id=${idUsuario}`,
+        );
 
-      if (!resposta.ok) {
-        throw new Error("Erro ao buscar usuário.");
+        if (!resposta.ok) {
+          throw new Error("Erro ao buscar usuário.");
+        }
+
+        const dados: UsuarioMysql = await resposta.json();
+
+        setNome(dados.nome);
+        setEmail(dados.email);
+        setFotoAtual(dados.fotoPerfil);
+      } catch (erro) {
+        console.error("Erro ao buscar usuário:", erro);
+        setErroBusca("Não foi possível carregar o usuário.");
+      } finally {
+        setCarregando(false);
       }
-
-      const dados: UsuarioMysql = await resposta.json();
-
-      setNome(dados.nome);
-      setEmail(dados.email);
-      setFotoAtual(dados.fotoPerfil);
-
-    } catch (erro) {
-      console.error("Erro ao buscar usuário:", erro);
-      setErroBusca("Não foi possível carregar o usuário.");
-    } finally {
-      setCarregando(false);
     }
-  }
 
-  buscarUsuario();
-}, [idUsuario]);
+    buscarUsuario();
+  }, [idUsuario]);
 
-async function salvarAlteracoes() {
-  const erro = validarUsuario({
-    nome,
-    email,
-    senha,
-    confirmarSenha,
-    fotoPerfil,
-    editando: true
-  });
+  async function salvarAlteracoes() {
+    const erro = validarUsuario({
+      nome,
+      email,
+      senha,
+      confirmarSenha,
+      fotoPerfil,
+      editando: true,
+    });
 
-  if (erro !== null) {
-    alert(erro);
-    return;
-  }
-
-  const dados = new FormData();
-
-  dados.append("id", idUsuario);
-  dados.append("nome", nome.trim());
-  dados.append("email", email.trim());
-  dados.append("senha", senha);
-  dados.append("removerFoto", removerFoto ? "1" : "0");
-
-  if (fotoPerfil) {
-    dados.append("fotoPerfil", fotoPerfil);
-  }
-
-  setSalvando(true);
-
-  try {
-    const resposta = await fetch(
-      "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarUsuario.php",
-      {
-        method: "POST",
-        body: dados
-      }
-    );
-
-    const resultado = await resposta.json();
-
-    if (!resposta.ok) {
-      alert(resultado.erro ?? "Não foi possível atualizar o usuário.");
+    if (erro !== null) {
+      alert(erro);
       return;
     }
 
-    alert("Usuário atualizado com sucesso!");
+    const dados = new FormData();
 
-    router.push("/usuarios");
+    dados.append("id", idUsuario);
+    dados.append("nome", nome.trim());
+    dados.append("email", email.trim());
+    dados.append("senha", senha);
+    dados.append("removerFoto", removerFoto ? "1" : "0");
 
-  } catch (erro) {
-    console.error("Erro ao atualizar usuário:", erro);
-    alert("Não foi possível conectar ao servidor.");
+    if (fotoPerfil) {
+      dados.append("fotoPerfil", fotoPerfil);
+    }
 
-  } finally {
-    setSalvando(false);
+    setSalvando(true);
+
+    try {
+      const resposta = await fetch(
+        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarUsuario.php",
+        {
+          method: "POST",
+          body: dados,
+        },
+      );
+
+      const resultado = await resposta.json();
+
+      if (!resposta.ok) {
+        alert(resultado.erro ?? "Não foi possível atualizar o usuário.");
+        return;
+      }
+
+      alert("Usuário atualizado com sucesso!");
+
+      router.push("/usuarios");
+    } catch (erro) {
+      console.error("Erro ao atualizar usuário:", erro);
+      alert("Não foi possível conectar ao servidor.");
+    } finally {
+      setSalvando(false);
+    }
   }
-}
 
+  if (carregando) {
+    return (
+      <EstadoCarregamento
+        titulo="Carregando usuário..."
+        descricao="Aguarde enquanto buscamos os dados do usuário."
+      />
+    );
+  }
 
-    if (carregando) {
-    return <p>Carregando usuário...</p>;
-    }
-
-    if (erroBusca) {
-    return <p>{erroBusca}</p>;
-    }
-
+  if (erroBusca) {
+    return <EstadoErro titulo={erroBusca} mostrarBotaoVoltar={false} />;
+  }
   return (
     <div className={styles.paginaLancamentos}>
       <nav className={styles.caminho}>
@@ -151,35 +153,30 @@ async function salvarAlteracoes() {
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>
-          Editar Usuário
-        </span>
+        <span className={styles.caminhoAtual}>Editar Usuário</span>
       </nav>
 
       <div className={styles.conteudoLancamento}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>
-              ADMINISTRAÇÃO
-            </span>
+            <span className={styles.identificacao}>ADMINISTRAÇÃO</span>
 
             <h1>Editar Usuário</h1>
           </div>
         </div>
 
         <div className={styles.formulario}>
-
-        <FotoPerfil
-        fotoPerfil={fotoPerfil}
-        setFotoPerfil={setFotoPerfil}
-        fotoAtual={
-            fotoAtual && !removerFoto
-            ? `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/fotosPerfil/${fotoAtual}`
-            : null
-        }
-        removerFotoAtual={() => setRemoverFoto(true)}
-        /> 
-         <div className={styles.caixa}>
+          <FotoPerfil
+            fotoPerfil={fotoPerfil}
+            setFotoPerfil={setFotoPerfil}
+            fotoAtual={
+              fotoAtual && !removerFoto
+                ? `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/fotosPerfil/${fotoAtual}`
+                : null
+            }
+            removerFotoAtual={() => setRemoverFoto(true)}
+          />
+          <div className={styles.caixa}>
             <label htmlFor="nome">
               Nome completo <span>*</span>
             </label>
@@ -236,11 +233,7 @@ async function salvarAlteracoes() {
                 aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
                 onClick={() => setMostrarSenha(!mostrarSenha)}
               >
-                {mostrarSenha ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
+                {mostrarSenha ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
@@ -257,9 +250,7 @@ async function salvarAlteracoes() {
                 placeholder="Digite novamente a nova senha"
                 autoComplete="new-password"
                 value={confirmarSenha}
-                onChange={(evento) =>
-                  setConfirmarSenha(evento.target.value)
-                }
+                onChange={(evento) => setConfirmarSenha(evento.target.value)}
                 required
               />
 
@@ -271,9 +262,7 @@ async function salvarAlteracoes() {
                     ? "Ocultar confirmação de senha"
                     : "Mostrar confirmação de senha"
                 }
-                onClick={() =>
-                  setMostrarConfirmarSenha(!mostrarConfirmarSenha)
-                }
+                onClick={() => setMostrarConfirmarSenha(!mostrarConfirmarSenha)}
               >
                 {mostrarConfirmarSenha ? (
                   <EyeOff size={18} />
@@ -285,10 +274,7 @@ async function salvarAlteracoes() {
           </div>
 
           <div className={styles.acoesFormulario}>
-            <Link
-              href="/usuarios"
-              className={styles.botaoCancelar}
-            >
+            <Link href="/usuarios" className={styles.botaoCancelar}>
               Cancelar
             </Link>
 
@@ -302,7 +288,6 @@ async function salvarAlteracoes() {
               Salvar Alterações
             </button>
           </div>
-
         </div>
       </div>
     </div>
