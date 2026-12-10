@@ -10,7 +10,7 @@
 !.yarn/releases
 !.yarn/versions
 /php/fotosPerfil/
-/php/uploads/
+/php/comprovantes/
 
 # testing
 /coverage

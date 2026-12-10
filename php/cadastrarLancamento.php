@@ -153,7 +153,7 @@ $extensao = $extensoesPermitidas[$tipoArquivo];
  
 $nomeArquivo = bin2hex(random_bytes(16)) . "." . $extensao;
 
-$caminhoDestino = __DIR__ . "/uploads/" . $nomeArquivo;
+$caminhoDestino = __DIR__ . "/comprovantes/" . $nomeArquivo;
 
 $arquivoSalvo = move_uploaded_file($comprovante["tmp_name"], $caminhoDestino);
 

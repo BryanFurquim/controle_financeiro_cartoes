@@ -169,7 +169,7 @@ export default function Comprovante({
                         {!arquivo && comprovanteAtual && (
                             <a
                                 className={styles.ver}
-                                href={`http://localhost/controle_financeiro/controle_financeiro_cartoes/php/uploads/${encodeURIComponent(comprovanteAtual)}`}
+                                href={`http://localhost/controle_financeiro/controle_financeiro_cartoes/php/comprovantes/${encodeURIComponent(comprovanteAtual)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="Abrir comprovante atual"

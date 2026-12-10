@@ -74,7 +74,7 @@ try {
         $totalVinculos = $consultaComprovante->fetchColumn();
 
         if ($totalVinculos == 0) {
-            $caminhoArquivo = __DIR__ . "/uploads/" . basename($comprovante);
+            $caminhoArquivo = __DIR__ . "/comprovantes/" . basename($comprovante);
 
             if (is_file($caminhoArquivo)) {
                 if (!unlink($caminhoArquivo)) {

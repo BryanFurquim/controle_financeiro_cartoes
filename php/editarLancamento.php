@@ -198,7 +198,7 @@ try {
             bin2hex(random_bytes(16)) . "." . $extensao;
 
         $caminhoDestino =
-            __DIR__ . "/uploads/" . $novoComprovante;
+            __DIR__ . "/comprovantes/" . $novoComprovante;
 
         if (!move_uploaded_file(
             $comprovante["tmp_name"],
@@ -253,7 +253,7 @@ try {
         $novoComprovante !== null &&
         $novoComprovante !== $comprovanteAtual
     ) {
-        $caminho = __DIR__ . "/uploads/" . basename($novoComprovante);
+        $caminho = __DIR__ . "/comprovantes/" . basename($novoComprovante);
 
         if (is_file($caminho)) {
             unlink($caminho);
@@ -288,7 +288,7 @@ if (
         if ($consultaComprovante->fetchColumn() == 0) {
 
             $caminhoAntigo =
-                __DIR__ . "/uploads/" . basename($comprovanteAtual);
+                __DIR__ . "/comprovantes/" . basename($comprovanteAtual);
 
             if (is_file($caminhoAntigo)) {
                 if (!unlink($caminhoAntigo)) {
