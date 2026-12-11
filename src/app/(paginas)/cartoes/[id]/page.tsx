@@ -1,3 +1,4 @@
+
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -20,17 +21,14 @@ import styles from "../../../../styles/detalhesCartao.module.css";
 import HistoricoLancamentos from "../../../../components/HistoricoLancamentos";
 import { buscarCartoes } from "../../../../lib/buscarCartoes";
 import { buscarLancamentos } from "../../../../lib/buscarLancamentos";
+import {
+  calcularIndicadoresCartao,
+  formatarMoeda,
+} from "../../../../lib/calculosFinanceiros";
 
 type PageProps = {
   params: Promise<{ id: string }>;
 };
-
-function formatarMoeda(valor: number) {
-  return valor.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
 
 export default async function DetalhesCartao({ params }: PageProps) {
   const { id } = await params;
@@ -65,13 +63,13 @@ export default async function DetalhesCartao({ params }: PageProps) {
     lancamento.data.startsWith(mesAtual),
   );
 
-  const saldoDisponivel = cartao.limite - cartao.gasto;
-
-  const percentualUtilizado =
-    cartao.limite > 0 ? (cartao.gasto / cartao.limite) * 100 : 0;
-
-  const percentualLivre =
-    cartao.limite > 0 ? (saldoDisponivel / cartao.limite) * 100 : 0;
+  const {
+    limite,
+    gasto,
+    saldo: saldoDisponivel,
+    percentualGasto: percentualUtilizado,
+    percentualSaldo: percentualLivre,
+  } = calcularIndicadoresCartao(cartao);
 
   const percentualBarra = Math.min(100, Math.max(0, percentualUtilizado));
 
@@ -196,7 +194,7 @@ export default async function DetalhesCartao({ params }: PageProps) {
                 </div>
               </div>
 
-              <strong>{formatarMoeda(cartao.limite)}</strong>
+              <strong>{formatarMoeda(limite)}</strong>
 
               <small>
                 <CalendarSync size={10} />
@@ -214,7 +212,7 @@ export default async function DetalhesCartao({ params }: PageProps) {
               </div>
 
               <strong className={styles.azul}>
-                {formatarMoeda(cartao.gasto)}
+                {formatarMoeda(gasto)}
               </strong>
 
               <div className={styles.infoCartao}>
@@ -256,8 +254,8 @@ export default async function DetalhesCartao({ params }: PageProps) {
                 <strong>{percentualUtilizado.toFixed(1)}%</strong>
 
                 <small>
-                  ({formatarMoeda(cartao.gasto)} de{" "}
-                  {formatarMoeda(cartao.limite)})
+                  ({formatarMoeda(gasto)} de{" "}
+                  {formatarMoeda(limite)})
                 </small>
               </div>
             </div>

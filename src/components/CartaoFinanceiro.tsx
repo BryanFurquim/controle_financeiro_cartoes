@@ -2,19 +2,17 @@ import styles from "../styles/cartaoFinanceiro.module.css";
 import { Nfc, User, Building, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { Cartao } from "../types/cartao";
+import {
+  calcularIndicadoresCartao,
+  formatarMoeda,
+} from "../lib/calculosFinanceiros";
 
 type CartaoFinanceiroProps = {
   cartao: Cartao;
 };
 
 export default function CartaoFinanceiro({ cartao }: CartaoFinanceiroProps) {
-  const saldoDisponivel = cartao.limite - cartao.gasto;
-
-  const valorEmReais = (valor: number) =>
-    valor.toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+  const { limite, gasto, saldo } = calcularIndicadoresCartao(cartao);
 
   return (
     <article className={styles.cartao}>
@@ -79,20 +77,20 @@ export default function CartaoFinanceiro({ cartao }: CartaoFinanceiroProps) {
         <div className={styles.resumoFinanceiro}>
           <div className={styles.linhaFinanceira}>
             <span>Limite mensal</span>
-            <strong>{valorEmReais(cartao.limite)}</strong>
+            <strong>{formatarMoeda(limite)}</strong>
           </div>
 
           <div className={styles.linhaFinanceira}>
             <span>Total gasto</span>
             <strong className={styles.valorGasto}>
-              {valorEmReais(cartao.gasto)}
+              {formatarMoeda(gasto)}
             </strong>
           </div>
 
           <div className={styles.linhaFinanceira}>
             <span>Disponível</span>
             <strong className={styles.valorDisponivel}>
-              {valorEmReais(saldoDisponivel)}
+              {formatarMoeda(saldo)}
             </strong>
           </div>
         </div>

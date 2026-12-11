@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -18,16 +19,14 @@ import { buscarCartoes } from "../../../lib/buscarCartoes";
 import Link from "next/link";
 import EstadoCarregamento from "../../../components/EstadoCarregamento";
 import EstadoErro from "../../../components/EstadoErro";
+import {
+  calcularIndicadoresGerais,
+  calcularSaldo,
+  formatarMoeda,
+} from "../../../lib/calculosFinanceiros";
 
 const api =
   "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
-
-function moeda(valor: number): string {
-  return valor.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
 
 export default function Cartoes() {
   const [cartoes, setCartoes] = useState<Cartao[]>([]);
@@ -118,12 +117,10 @@ export default function Cartoes() {
     }
   }
 
-  const totalCartoes = cartoes.length;
-
-  const totalLimites = cartoes.reduce(
-    (total, cartao) => total + cartao.limite,
-    0,
-  );
+  const {
+    totalCartoes,
+    limiteTotal: totalLimites,
+  } = calcularIndicadoresGerais(cartoes);
 
   return (
     <Administracao>
@@ -235,11 +232,15 @@ export default function Cartoes() {
                       </span>
                     </td>
 
-                    <td className={styles.valor}>{moeda(cartao.limite)}</td>
+                    <td className={styles.valor}>
+                      {formatarMoeda(cartao.limite)}
+                    </td>
 
                     <td>
                       <strong className={styles.saldoValor}>
-                        {moeda(cartao.limite - cartao.gasto)}
+                        {formatarMoeda(
+                          calcularSaldo(cartao.limite, cartao.gasto),
+                        )}
                       </strong>
                     </td>
 
@@ -301,7 +302,7 @@ export default function Cartoes() {
             <span>
               Teto mensal global:{" "}
               <strong className={styles.totalGlobal}>
-                {carregando || erro ? "—" : moeda(totalLimites)}
+                {carregando || erro ? "—" : formatarMoeda(totalLimites)}
               </strong>{" "}
             </span>
           </div>
