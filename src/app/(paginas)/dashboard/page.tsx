@@ -33,6 +33,10 @@ import type { CategoriaMysql } from "../../../types/categorias";
 import { buscarCartoes } from "../../../lib/buscarCartoes";
 import { buscarLancamentos } from "../../../lib/buscarLancamentos";
 import { buscarCategorias } from "../../../lib/buscarCategorias";
+import {
+  calcularIndicadoresGerais,
+  formatarMoeda,
+} from "../../../lib/calculosFinanceiros";
 
 type TipoIndicador = "limite" | "gasto" | "saldo" | "cartoes";
 
@@ -51,13 +55,6 @@ type IndicadorFinanceiro = {
 
 const api =
   "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
-
-function formatarMoeda(valor: number): string {
-  return valor.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
 
 function formatarData(data: string): string {
   const partes = data.split(" ")[0].split("-");
@@ -124,28 +121,20 @@ export default function Dashboard() {
 
   const lancamentosRecentes = lancamentos.slice(0, 4);
 
-  const limiteTotal = cartoes.reduce(
-    (total, cartao) => total + cartao.limite,
-    0,
-  );
+  const {
+    limiteTotal,
+    totalGasto,
+    saldoDisponivel,
+    cartoesEmUso,
+    cartoesDisponiveis,
+    percentualGasto: gastoCalculado,
+    percentualSaldo: saldoCalculado,
+    percentualCartoes: cartoesCalculado,
+  } = calcularIndicadoresGerais(cartoes);
 
-  const totalGasto = cartoes.reduce((total, cartao) => total + cartao.gasto, 0);
-
-  const saldoDisponivel = limiteTotal - totalGasto;
-
-  const cartoesEmUso = cartoes.filter((cartao) => cartao.emUso).length;
-
-  const cartoesDisponiveis = cartoes.length - cartoesEmUso;
-
-  const percentualGasto =
-    limiteTotal > 0 ? Math.round((totalGasto / limiteTotal) * 100) : 0;
-
-  const percentualSaldo =
-    limiteTotal > 0 ? Math.round((saldoDisponivel / limiteTotal) * 100) : 0;
-
-  const percentualCartoes =
-    cartoes.length > 0 ? Math.round((cartoesEmUso / cartoes.length) * 100) : 0;
-
+  const percentualGasto = Math.round(gastoCalculado);
+  const percentualSaldo = Math.round(saldoCalculado);
+  const percentualCartoes = Math.round(cartoesCalculado);
   const indicadores: IndicadorFinanceiro[] = [
     {
       titulo: "LIMITE TOTAL",
