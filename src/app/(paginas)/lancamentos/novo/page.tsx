@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -29,13 +28,21 @@ import { useRouter } from "next/navigation";
 import { buscarCategorias } from "../../../../lib/buscarCategorias";
 import EstadoCarregamento from "../../../../components/EstadoCarregamento";
 import EstadoErro from "../../../../components/EstadoErro";
+import type { Lancamento } from "../../../../types/lancamento";
+import { buscarLancamentos } from "../../../../lib/buscarLancamentos";
+import {
+  calcularGastoMensal,
+  calcularSaldo,
+  formatarMoeda,
+} from "../../../../lib/calculosFinanceiros";
 
 export default function LancamentosPage() {
   const [cartoes, setCartoes] = useState<Cartao[]>([]);
+  const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState("");
 
   const cartaoSelecionado = cartoes.find(
-    (cartao) => cartao.id === cartaoSelecionadoId
+    (cartao) => cartao.id === cartaoSelecionadoId,
   );
 
   const [beneficiarioSelecionado, setBeneficiarioSelecionado] = useState("");
@@ -56,21 +63,32 @@ export default function LancamentosPage() {
 
   const valorNumerico = Number(valorCompra);
 
+  const totalGasto = cartaoSelecionado
+    ? dataDespesa
+      ? calcularGastoMensal(lancamentos, cartaoSelecionadoId, dataDespesa)
+      : cartaoSelecionado.gasto
+    : 0;
+
+  const saldoDisponivel = calcularSaldo(
+    cartaoSelecionado?.limite ?? 0,
+    totalGasto,
+  );
+
   const dentroDoLimite =
     cartaoSelecionado !== undefined &&
     valorNumerico > 0 &&
-    valorNumerico <= cartaoSelecionado.limite - cartaoSelecionado.gasto;
-
+    valorNumerico <= saldoDisponivel;
   useEffect(() => {
     let ativo = true;
 
-    Promise.all([buscarCartoes(), buscarCategorias()])
-      .then(([dadosCartoes, dadosCategorias]) => {
+    Promise.all([buscarCartoes(), buscarCategorias(), buscarLancamentos()])
+      .then(([dadosCartoes, dadosCategorias, dadosLancamentos]) => {
         if (!ativo) return;
 
         setCartoes(dadosCartoes);
         setCategorias(dadosCategorias);
-        setErro("");
+        setLancamentos(dadosLancamentos);
+        setErro("")
       })
       .catch((erro) => {
         if (!ativo) return;
@@ -99,7 +117,7 @@ export default function LancamentosPage() {
     return (
       <EstadoCarregamento
         titulo="Carregando formulário..."
-        descricao="Aguarde enquanto buscamos os cartões e categorias."
+        descricao="Aguarde enquanto buscamos os dados do formulário."
       />
     );
   }
@@ -140,9 +158,7 @@ export default function LancamentosPage() {
 
   function validacao() {
     if (!cartaoSelecionadoId || !cartaoSelecionado) {
-      setMensagemValidacao(
-        "Selecione um cartão para realizar o lançamento."
-      );
+      setMensagemValidacao("Selecione um cartão para realizar o lançamento.");
       return false;
     }
 
@@ -154,8 +170,7 @@ export default function LancamentosPage() {
       estabelecimento,
       beneficiarioSelecionado,
       finalidade,
-      saldoDisponivel:
-        cartaoSelecionado.limite - cartaoSelecionado.gasto,
+      saldoDisponivel,
       comprovante,
     });
 
@@ -191,8 +206,7 @@ export default function LancamentosPage() {
       dados.append("valor", valorCompra);
       dados.append("data_despesa", dataDespesa);
 
-      const [solicitante, departamento] =
-        beneficiarioSelecionado.split("—");
+      const [solicitante, departamento] = beneficiarioSelecionado.split("—");
 
       dados.append("solicitante", solicitante.trim());
       dados.append("departamento", departamento?.trim() ?? "");
@@ -208,16 +222,13 @@ export default function LancamentosPage() {
         {
           method: "POST",
           body: dados,
-        }
+        },
       );
 
       const resultado = await resposta.json();
 
       if (!resposta.ok) {
-        alert(
-          resultado.erro ??
-          "Não foi possível cadastrar o gasto."
-        );
+        alert(resultado.erro ?? "Não foi possível cadastrar o gasto.");
 
         return;
       }
@@ -227,14 +238,12 @@ export default function LancamentosPage() {
       limparFormulario();
 
       router.push("/lancamentos");
-
     } catch (erro) {
       console.error("Erro ao cadastrar lançamento:", erro);
 
       alert(
-        "Não foi possível confirmar o cadastro. Verifique a conexão e consulte o histórico antes de tentar novamente."
+        "Não foi possível confirmar o cadastro. Verifique a conexão e consulte o histórico antes de tentar novamente.",
       );
-
     } finally {
       setSalvando(false);
     }
@@ -257,9 +266,7 @@ export default function LancamentosPage() {
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>
-          Novo Lançamento
-        </span>
+        <span className={styles.caminhoAtual}>Novo Lançamento</span>
 
         <div className={styles.statusModulo}>
           <span />
@@ -270,9 +277,7 @@ export default function LancamentosPage() {
       <div className={styles.conteudoLancamento}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>
-              AUDITORIA DE DESPESA
-            </span>
+            <span className={styles.identificacao}>AUDITORIA DE DESPESA</span>
 
             <h1>Novo Lançamento</h1>
           </div>
@@ -293,9 +298,7 @@ export default function LancamentosPage() {
             id="cartao"
             value={cartaoSelecionadoId}
             required
-            onChange={(evento) =>
-              setCartaoSelecionadoId(evento.target.value)
-            }
+            onChange={(evento) => setCartaoSelecionadoId(evento.target.value)}
           >
             <option value="" disabled>
               Selecione um cartão...
@@ -303,9 +306,7 @@ export default function LancamentosPage() {
 
             {cartoes.map((cartao) => (
               <option key={cartao.id} value={cartao.id}>
-                {cartao.bandeira === "mastercard"
-                  ? "Mastercard"
-                  : "Visa"} ••••{" "}
+                {cartao.bandeira === "mastercard" ? "Mastercard" : "Visa"} ••••{" "}
                 {cartao.final}
               </option>
             ))}
@@ -334,37 +335,28 @@ export default function LancamentosPage() {
                   className={styles.bandeiraCartao}
                 />
 
-                <strong>
-                  {" "}•••• {cartaoSelecionado.final}
-                </strong>
+                <strong> •••• {cartaoSelecionado.final}</strong>
 
-                <span className={styles.tipoCartao}>
-                  Físico Corporativo
-                </span>
+                <span className={styles.tipoCartao}>Físico Corporativo</span>
               </div>
 
               <span className={styles.responsavelCartao}>
                 <UserRound size={12} />
-
-                Responsável:{" "}
-                {cartaoSelecionado.responsavel} --{" "}
+                Responsável: {cartaoSelecionado.responsavel} --{" "}
                 {cartaoSelecionado.departamento}
               </span>
             </div>
 
             <div className={styles.saldoDisponivel}>
               <div>
-                <span>SALDO DISPONÍVEL</span>
+                <span>
+                  SALDO DISPONÍVEL —{" "}
+                  {dataDespesa
+                    ? `${dataDespesa.slice(5, 7)}/${dataDespesa.slice(0, 4)}`
+                    : "MÊS ATUAL"}
+                </span>
 
-                <strong>
-                  {(
-                    cartaoSelecionado.limite -
-                    cartaoSelecionado.gasto
-                  ).toLocaleString("pt-BR", {
-                    style: "currency",
-                    currency: "BRL",
-                  })}
-                </strong>
+                <strong>{formatarMoeda(saldoDisponivel)}</strong>
               </div>
 
               <div className={styles.iconeSaldo}>
@@ -393,10 +385,7 @@ export default function LancamentosPage() {
                   </option>
 
                   {categorias.map((categoria) => (
-                    <option
-                      key={categoria.valor}
-                      value={categoria.valor}
-                    >
+                    <option key={categoria.valor} value={categoria.valor}>
                       {categoria.nome}
                     </option>
                   ))}
@@ -405,9 +394,7 @@ export default function LancamentosPage() {
                 <ChevronDown size={16} />
               </div>
 
-              <small>
-                Classificação para dedução IRPJ/CSLL
-              </small>
+              <small>Classificação para dedução IRPJ/CSLL</small>
             </div>
 
             <div className={styles.caixa}>
@@ -424,9 +411,7 @@ export default function LancamentosPage() {
                   step="0.01"
                   placeholder="0,00"
                   value={valorCompra}
-                  onChange={(event) =>
-                    setValorCompra(event.target.value)
-                  }
+                  onChange={(event) => setValorCompra(event.target.value)}
                 />
               </div>
 
@@ -462,9 +447,7 @@ export default function LancamentosPage() {
                 <input
                   type="date"
                   value={dataDespesa}
-                  onChange={(event) =>
-                    setDataDespesa(event.target.value)
-                  }
+                  onChange={(event) => setDataDespesa(event.target.value)}
                 />
               </div>
 
@@ -482,15 +465,11 @@ export default function LancamentosPage() {
                   required
                   placeholder="Ex.: Atacadão, Shell, Kalunga..."
                   value={estabelecimento}
-                  onChange={(e) =>
-                    setEstabelecimento(e.target.value)
-                  }
+                  onChange={(e) => setEstabelecimento(e.target.value)}
                 />
               </div>
 
-              <small>
-                Nome do estabelecimento onde foi realizado o gasto
-              </small>
+              <small>Nome do estabelecimento onde foi realizado o gasto</small>
             </div>
           </div>
 
@@ -500,9 +479,7 @@ export default function LancamentosPage() {
                 Solicitado / Beneficiário <span>*</span>
               </label>
 
-              <small>
-                Identificação de portador ou centro de interesse
-              </small>
+              <small>Identificação de portador ou centro de interesse</small>
             </div>
 
             <div className={styles.seletorSolicitante}>
@@ -514,9 +491,7 @@ export default function LancamentosPage() {
                   setBeneficiarioSelecionado(evento.target.value)
                 }
               >
-                <option value="">
-                  Selecione um beneficiário...
-                </option>
+                <option value="">Selecione um beneficiário...</option>
 
                 {cartoes.map((cartao) => (
                   <option
@@ -536,25 +511,21 @@ export default function LancamentosPage() {
                 Finalidade corporativa da despesa <span>*</span>
               </label>
 
-              <small>
-                {finalidade.length} / 500 caracteres
-              </small>
+              <small>{finalidade.length} / 500 caracteres</small>
             </div>
 
             <div className={styles.areaTexto}>
               <textarea
                 value={finalidade}
-                onChange={(event) =>
-                  setFinalidade(event.target.value)
-                }
+                onChange={(event) => setFinalidade(event.target.value)}
                 maxLength={500}
                 placeholder="Descreva a finalidade desta despesa..."
               />
             </div>
 
             <small className={styles.ajudaCampo}>
-              Seja específico para auditorias internas e validação
-              da conformidade fiscal (compliance).
+              Seja específico para auditorias internas e validação da
+              conformidade fiscal (compliance).
             </small>
           </div>
 
@@ -564,9 +535,7 @@ export default function LancamentosPage() {
                 Comprovante fiscal / Nota <span>*</span>
               </label>
 
-              <strong>
-                Obrigatório para liquidação
-              </strong>
+              <strong>Obrigatório para liquidação</strong>
             </div>
 
             <Comprovante onChange={setComprovante} />
@@ -577,8 +546,8 @@ export default function LancamentosPage() {
               <Clock3 size={14} />
 
               <span>
-                Data e hora do lançamento serão registradas
-                automaticamente pelo sistema no fuso GMT-3.
+                Data e hora do lançamento serão registradas automaticamente pelo
+                sistema no fuso GMT-3.
               </span>
             </div>
 
@@ -586,23 +555,18 @@ export default function LancamentosPage() {
               <LockKeyhole size={14} />
 
               <span>
-                <strong>Lançado por:</strong>{" "}
-                {beneficiarioSelecionado} (sessão segura)
+                <strong>Lançado por:</strong> {beneficiarioSelecionado} (sessão
+                segura)
               </span>
             </div>
           </div>
 
           {mensagemValidacao && (
-            <small className={styles.mensagemErro}>
-              {mensagemValidacao}
-            </small>
+            <small className={styles.mensagemErro}>{mensagemValidacao}</small>
           )}
 
           <div className={styles.acoesFormulario}>
-            <button
-              type="button"
-              className={styles.botaoCancelar}
-            >
+            <button type="button" className={styles.botaoCancelar}>
               Cancelar
             </button>
 
@@ -614,9 +578,7 @@ export default function LancamentosPage() {
             >
               <CheckCircle2 size={14} />
 
-              {salvando
-                ? "Cadastrando..."
-                : "Cadastrar gasto"}
+              {salvando ? "Cadastrando..." : "Cadastrar gasto"}
             </button>
           </div>
         </div>
@@ -625,9 +587,8 @@ export default function LancamentosPage() {
       <div className={styles.rodapeLancamento}>
         <div>
           <CircleHelp size={13} />
-
-          Política de Reembolso e Despesas Corporativas v4.2
-          aprovada pela Diretoria Financeira.
+          Política de Reembolso e Despesas Corporativas v4.2 aprovada pela
+          Diretoria Financeira.
         </div>
 
         <a>

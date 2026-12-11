@@ -1,4 +1,3 @@
-
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -211,9 +210,7 @@ export default async function DetalhesCartao({ params }: PageProps) {
                 </div>
               </div>
 
-              <strong className={styles.azul}>
-                {formatarMoeda(gasto)}
-              </strong>
+              <strong className={styles.azul}>{formatarMoeda(gasto)}</strong>
 
               <div className={styles.infoCartao}>
                 <small className={styles.flexAzul}>
@@ -254,8 +251,7 @@ export default async function DetalhesCartao({ params }: PageProps) {
                 <strong>{percentualUtilizado.toFixed(1)}%</strong>
 
                 <small>
-                  ({formatarMoeda(gasto)} de{" "}
-                  {formatarMoeda(limite)})
+                  ({formatarMoeda(gasto)} de {formatarMoeda(limite)})
                 </small>
               </div>
             </div>

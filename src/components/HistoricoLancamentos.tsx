@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -36,6 +35,8 @@ import Link from "next/link";
 
 import { DynamicIcon, iconNames } from "lucide-react/dynamic";
 
+import { somarValores, formatarMoeda } from "../lib/calculosFinanceiros";
+
 type HistoricoLancamentosProps = {
   lancamentos: Lancamento[];
   responsavel: string;
@@ -56,13 +57,6 @@ const filtrosIniciais: FiltrosLancamentos = {
   solicitante: "",
   cartaoId: "",
 };
-
-function formatarMoeda(valor: number) {
-  return valor.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
 
 function formatarData(data: string) {
   const [dataMes, hora] = data.split(" ");
@@ -88,8 +82,7 @@ export default function HistoricoLancamentos({
   titulo = "Histórico de Lançamentos do Cartão",
   excluir,
 }: HistoricoLancamentosProps) {
-  const [filtros, setFiltros] =
-    useState<FiltrosLancamentos>(filtrosIniciais);
+  const [filtros, setFiltros] = useState<FiltrosLancamentos>(filtrosIniciais);
 
   const [filtrosAplicados, setFiltrosAplicados] =
     useState<FiltrosLancamentos>(filtrosIniciais);
@@ -107,11 +100,7 @@ export default function HistoricoLancamentos({
   useEffect(() => {
     let ativo = true;
 
-    Promise.all([
-      buscarCartoes(),
-      buscarCategorias(),
-      buscarUsuarios(),
-    ])
+    Promise.all([buscarCartoes(), buscarCategorias(), buscarUsuarios()])
       .then(([dadosCartoes, dadosCategorias, dadosUsuarios]) => {
         if (ativo) {
           setCartoes(dadosCartoes);
@@ -124,9 +113,7 @@ export default function HistoricoLancamentos({
         if (ativo) {
           console.error("Erro ao carregar histórico:", erro);
 
-          setErro(
-            "Não foi possível carregar os dados do histórico.",
-          );
+          setErro("Não foi possível carregar os dados do histórico.");
         }
       })
       .finally(() => {
@@ -155,9 +142,8 @@ export default function HistoricoLancamentos({
     filtrosAplicados,
   );
 
-  const totalLancamentos = lancamentosFiltrados.reduce(
-    (total, lancamento) => total + lancamento.valor,
-    0,
+  const totalLancamentos = somarValores(
+    lancamentosFiltrados.map((lancamento) => lancamento.valor),
   );
 
   const totalPaginas = Math.max(
@@ -176,9 +162,7 @@ export default function HistoricoLancamentos({
   );
 
   function buscarCategoria(valor: string) {
-    return categorias.find(
-      (categoria) => categoria.valor === valor,
-    );
+    return categorias.find((categoria) => categoria.valor === valor);
   }
 
   function aplicarFiltros() {
@@ -211,12 +195,7 @@ export default function HistoricoLancamentos({
   }
 
   if (erro) {
-    return (
-      <EstadoErro
-        titulo={erro}
-        onTentarNovamente={tentarNovamente}
-      />
-    );
+    return <EstadoErro titulo={erro} onTentarNovamente={tentarNovamente} />;
   }
 
   return (
@@ -293,10 +272,7 @@ export default function HistoricoLancamentos({
               <option value="">Todas as categorias</option>
 
               {categorias.map((categoria) => (
-                <option
-                  key={categoria.id}
-                  value={categoria.valor}
-                >
+                <option key={categoria.id} value={categoria.valor}>
                   {categoria.nome}
                 </option>
               ))}
@@ -318,10 +294,7 @@ export default function HistoricoLancamentos({
               <option value="">Todos os colaboradores</option>
 
               {solicitantes.map((solicitante) => (
-                <option
-                  key={solicitante}
-                  value={solicitante}
-                >
+                <option key={solicitante} value={solicitante}>
                   {solicitante}
                 </option>
               ))}
@@ -345,8 +318,7 @@ export default function HistoricoLancamentos({
 
                 {cartoes.map((cartao) => (
                   <option key={cartao.id} value={cartao.id}>
-                    {cartao.bandeira.toUpperCase()} ••••{" "}
-                    {cartao.final}
+                    {cartao.bandeira.toUpperCase()} •••• {cartao.final}
                   </option>
                 ))}
               </select>
@@ -393,10 +365,7 @@ export default function HistoricoLancamentos({
             <tbody>
               {lancamentosFiltrados.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={9}
-                    className={styles.semResultados}
-                  >
+                  <td colSpan={9} className={styles.semResultados}>
                     {lancamentos.length === 0
                       ? "Nenhum lançamento cadastrado."
                       : "Nenhum lançamento corresponde aos filtros selecionados."}
@@ -408,9 +377,7 @@ export default function HistoricoLancamentos({
                     (cartao) => cartao.id === lancamento.cartaoId,
                   );
 
-                  const categoria = buscarCategoria(
-                    lancamento.categoria,
-                  );
+                  const categoria = buscarCategoria(lancamento.categoria);
 
                   return (
                     <tr key={lancamento.id}>
@@ -424,8 +391,7 @@ export default function HistoricoLancamentos({
                             <DynamicIcon
                               name={
                                 iconNames.find(
-                                  (nomeIcone) =>
-                                    nomeIcone === categoria?.icone,
+                                  (nomeIcone) => nomeIcone === categoria?.icone,
                                 ) ?? "tag"
                               }
                               size={12}
@@ -552,9 +518,7 @@ export default function HistoricoLancamentos({
 
             <span>•</span>
 
-            <span>
-              {lancamentosFiltrados.length} despesas auditadas
-            </span>
+            <span>{lancamentosFiltrados.length} despesas auditadas</span>
           </div>
 
           <div className={styles.paginacao}>

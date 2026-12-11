@@ -21,8 +21,13 @@ import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 
 import { Cartao } from "@/src/types/cartao";
-import { LancamentoMysql } from "@/src/types/lancamento";
+import { LancamentoMysql, converterLancamento } from "@/src/types/lancamento";
 import { CategoriaMysql } from "@/src/types/categorias";
+import {
+  calcularGastoMensal,
+  calcularSaldo,
+  formatarMoeda,
+} from "@/src/lib/calculosFinanceiros";
 import { buscarCartoes } from "@/src/lib/buscarCartoes";
 import { buscarCategorias } from "@/src/lib/buscarCategorias";
 import EstadoCarregamento from "@/src/components/EstadoCarregamento";
@@ -161,18 +166,17 @@ export default function EditarLancamento() {
 
   const valorNumerico = Number(valorCompra);
 
-  const mesDespesa = dataDespesa.slice(0, 7);
+  const totalGasto = calcularGastoMensal(
+    lancamentos.map(converterLancamento),
+    cartaoSelecionadoId,
+    dataDespesa,
+    Number(idLancamento),
+  );
 
-  const totalGasto = lancamentos
-    .filter(
-      (lancamento) =>
-        String(lancamento.cartao_id) === cartaoSelecionadoId &&
-        String(lancamento.id) !== idLancamento &&
-        lancamento.data_despesa.slice(0, 7) === mesDespesa,
-    )
-    .reduce((total, lancamento) => total + Number(lancamento.valor), 0);
-
-  const saldoDisponivel = (cartaoSelecionado?.limite ?? 0) - totalGasto;
+  const saldoDisponivel = calcularSaldo(
+    cartaoSelecionado?.limite ?? 0,
+    totalGasto,
+  );
 
   const dentroDoLimite =
     cartaoSelecionado !== undefined &&
@@ -189,48 +193,47 @@ export default function EditarLancamento() {
       beneficiarioOriginal,
   );
 
+  if (carregando) {
+    return (
+      <EstadoCarregamento
+        titulo="Carregando lançamento..."
+        descricao="Aguarde enquanto buscamos os dados para edição."
+      />
+    );
+  }
 
-if (carregando) {
-  return (
-    <EstadoCarregamento
-      titulo="Carregando lançamento..."
-      descricao="Aguarde enquanto buscamos os dados para edição."
-    />
-  );
-}
+  if (erroBusca) {
+    return (
+      <EstadoErro
+        titulo={erroBusca}
+        mostrarBotaoVoltar={false}
+        onTentarNovamente={tentarNovamente}
+      />
+    );
+  }
 
-if (erroBusca) {
-  return (
-    <EstadoErro
-      titulo={erroBusca}
-      mostrarBotaoVoltar={false}
-      onTentarNovamente={tentarNovamente}
-    />
-  );
-}
+  if (!lancamentoOriginal || !cartaoSelecionado) {
+    return (
+      <EstadoErro
+        titulo="Lançamento ou cartão não encontrado."
+        descricao="Não foi possível localizar os dados necessários para edição."
+        mostrarBotaoVoltar={false}
+        onTentarNovamente={tentarNovamente}
+      />
+    );
+  }
 
-if (!lancamentoOriginal || !cartaoSelecionado) {
-  return (
-    <EstadoErro
-      titulo="Lançamento ou cartão não encontrado."
-      descricao="Não foi possível localizar os dados necessários para edição."
-      mostrarBotaoVoltar={false}
-      onTentarNovamente={tentarNovamente}
-    />
-  );
-}
-
-if (categorias.length === 0) {
-  return (
-    <EstadoErro
-      titulo="Nenhuma categoria cadastrada."
-      descricao="É necessário cadastrar uma categoria para editar o lançamento."
-      voltarHref="/categorias/nova"
-      voltarTexto="Cadastrar categoria"
-      onTentarNovamente={tentarNovamente}
-    />
-  );
-}
+  if (categorias.length === 0) {
+    return (
+      <EstadoErro
+        titulo="Nenhuma categoria cadastrada."
+        descricao="É necessário cadastrar uma categoria para editar o lançamento."
+        voltarHref="/categorias/nova"
+        voltarTexto="Cadastrar categoria"
+        onTentarNovamente={tentarNovamente}
+      />
+    );
+  }
 
   function validacao() {
     const erro = validarLancamento({
@@ -399,14 +402,13 @@ if (categorias.length === 0) {
 
           <div className={styles.saldoDisponivel}>
             <div>
-              <span>SALDO DISPONÍVEL PARA EDIÇÃO</span>
-
-              <strong>
-                {saldoDisponivel.toLocaleString("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                })}
-              </strong>
+              <span>
+                SALDO DISPONÍVEL PARA EDIÇÃO —{" "}
+                {dataDespesa
+                  ? `${dataDespesa.slice(5, 7)}/${dataDespesa.slice(0, 4)}`
+                  : "SELECIONE A DATA"}
+              </span>
+              <strong>{formatarMoeda(saldoDisponivel)} </strong>
             </div>
 
             <div className={styles.iconeSaldo}>
