@@ -206,3 +206,19 @@
   font-size: 11px;
   text-align: center;
 }
+
+.erroLogin {
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.btnEntrar:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.recuperarSenha {
+  cursor: default;
+}
