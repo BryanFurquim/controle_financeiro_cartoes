@@ -3,6 +3,7 @@
 header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Credentials: true");
 
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     http_response_code(204);
@@ -12,6 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 header("Content-Type: application/json; charset=utf-8");
 
 require_once "conexao.php";
+require_once __DIR__ . "/controleAcesso.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
@@ -20,12 +22,26 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
+try {
+    exigirAcesso($pdo);
+} catch (RuntimeException $erro) {
+    error_log($erro->getMessage());
+
+    http_response_code(500);
+
+    echo json_encode([
+        "erro" => "Não foi possível verificar o acesso."
+    ]);
+
+    exit;
+}
+
 $id = filter_input(INPUT_POST, "id", FILTER_VALIDATE_INT);
 
 $nome = trim($_POST["nome"] ?? "");
 $icone = trim($_POST["icone"] ?? "");
 
-if(!$id || $id <= 0) {
+if (!$id || $id <= 0) {
     http_response_code(400);
     echo json_encode(["erro" => "ID inválido."]);
     exit;
@@ -42,7 +58,6 @@ if ($icone === "") {
     echo json_encode(["erro" => "Selecione um ícone para a categoria"]);
     exit;
 }
-
 
 try {
 
@@ -65,8 +80,10 @@ try {
 
         exit;
     }
-        
-    $consultaDuplicidade = $pdo->prepare("SELECT id FROM categorias WHERE nome = :nome AND id <> :id");
+
+    $consultaDuplicidade = $pdo->prepare(
+        "SELECT id FROM categorias WHERE nome = :nome AND id <> :id"
+    );
 
     $consultaDuplicidade->execute([
         "nome" => $nome,
@@ -82,8 +99,10 @@ try {
 
         exit;
     }
-    
-    $atualizar = $pdo->prepare( "UPDATE categorias SET nome = :nome, icone = :icone WHERE id = :id" );
+
+    $atualizar = $pdo->prepare(
+        "UPDATE categorias SET nome = :nome, icone = :icone WHERE id = :id"
+    );
 
     $atualizar->execute([
         "nome" => $nome,
@@ -99,9 +118,8 @@ try {
     ]);
 
     exit;
-        
+
 } catch (PDOException $erro) {
-    
 
     http_response_code(500);
 

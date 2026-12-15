@@ -5,6 +5,7 @@ export async function buscarCategorias(): Promise<CategoriaMysql[]> {
     "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarCategorias.php",
     {
       cache: "no-store",
+      credentials: "include",
     }
   );
 

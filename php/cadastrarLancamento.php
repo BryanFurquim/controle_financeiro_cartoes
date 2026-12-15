@@ -3,6 +3,7 @@
 header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Credentials: true");
 
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     http_response_code(204);
@@ -12,6 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 header("Content-Type: application/json; charset=utf-8");
 
 require_once "conexao.php";
+require_once __DIR__ . "/controleAcesso.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
@@ -20,12 +22,26 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
+try {
+    exigirAcesso($pdo);
+} catch (PDOException $erro) {
+    error_log($erro->getMessage());
+
+    http_response_code(500);
+
+    echo json_encode([
+        "erro" => "Não foi possível verificar o acesso."
+    ]);
+
+    exit;
+}
+
 $cartaoId = $_POST["cartao_id"] ?? "";
 $categoria = $_POST["categoria"] ?? "";
 $valor = $_POST["valor"] ?? "";
 $dataDespesa = $_POST["data_despesa"] ?? "";
 $solicitante = $_POST["solicitante"] ?? "";
-$departamento = $_POST["departamento"] ??""; 
+$departamento = $_POST["departamento"] ?? "";
 $finalidade = $_POST["finalidade"] ?? "";
 $estabelecimento = $_POST["estabelecimento"] ?? "";
 $comprovante = $_FILES["comprovante"] ?? null;
@@ -43,10 +59,10 @@ if (
     exit;
 }
 
-if (!is_numeric($valor) || $valor <= 0 ) {
+if (!is_numeric($valor) || $valor <= 0) {
     http_response_code(400);
 
-    echo json_encode([ "erro" => " O valor deve ser um número maior que zero"]);
+    echo json_encode(["erro" => " O valor deve ser um número maior que zero"]);
     exit;
 }
 
@@ -57,10 +73,11 @@ $consultaCartao = $pdo->prepare(
 $consultaCartao->execute(["id" => $cartaoId]);
 
 $cartao = $consultaCartao->fetch(PDO::FETCH_ASSOC);
-if (!$cartao){
+
+if (!$cartao) {
     http_response_code(400);
-    
-    echo json_encode([ "erro" => "O cartão informado não foi cadastrado"]);
+
+    echo json_encode(["erro" => "O cartão informado não foi cadastrado"]);
     exit;
 }
 
@@ -110,9 +127,9 @@ if (!$consultaCategoria->fetch()) {
     exit;
 }
 
-if($comprovante === null) {
+if ($comprovante === null) {
     http_response_code(400);
-    
+
     echo json_encode(["erro" => "O comprovante é obrigatório"]);
     exit;
 }
@@ -127,9 +144,10 @@ if ($comprovante["error"] !== UPLOAD_ERR_OK) {
 
     exit;
 }
+
 $tamanhoMaximo = 10 * 1024 * 1024;
 
-if ($comprovante["size"] > $tamanhoMaximo){
+if ($comprovante["size"] > $tamanhoMaximo) {
     http_response_code(400);
 
     echo json_encode(["erro" => "O comprovante não pode ultrapassar 10 MB"]);
@@ -138,34 +156,46 @@ if ($comprovante["size"] > $tamanhoMaximo){
 
 $verificarArquivo = new finfo(FILEINFO_MIME_TYPE);
 $tipoArquivo = $verificarArquivo->file($comprovante["tmp_name"]);
-$tiposPermitidos = ["application/pdf", "image/jpeg" , "image/png"];
 
-if(!in_array($tipoArquivo, $tiposPermitidos, true)) {
+$tiposPermitidos = [
+    "application/pdf",
+    "image/jpeg",
+    "image/png"
+];
+
+if (!in_array($tipoArquivo, $tiposPermitidos, true)) {
     http_response_code(400);
 
     echo json_encode(["erro" => "Formato inválido. Envie PDF, JPG ou PNG"]);
     exit;
 }
 
-$extensoesPermitidas = ["application/pdf" => "pdf", "image/jpeg" => "jpg" , "image/png" => "png"];
+$extensoesPermitidas = [
+    "application/pdf" => "pdf",
+    "image/jpeg" => "jpg",
+    "image/png" => "png"
+];
 
 $extensao = $extensoesPermitidas[$tipoArquivo];
- 
+
 $nomeArquivo = bin2hex(random_bytes(16)) . "." . $extensao;
 
 $caminhoDestino = __DIR__ . "/comprovantes/" . $nomeArquivo;
 
-$arquivoSalvo = move_uploaded_file($comprovante["tmp_name"], $caminhoDestino);
+$arquivoSalvo = move_uploaded_file(
+    $comprovante["tmp_name"],
+    $caminhoDestino
+);
 
-if(!$arquivoSalvo) {
+if (!$arquivoSalvo) {
     http_response_code(500);
 
     echo json_encode(["erro" => "Não foi possível salvar o comprovante"]);
     exit;
 }
 
-try{
-    
+try {
+
     $consulta = $pdo->prepare(
         "INSERT INTO lancamentos (
         cartao_id,
@@ -197,10 +227,16 @@ try{
         "departamento" => $departamento,
         "finalidade" => $finalidade,
         "estabelecimento" => $estabelecimento,
-        "comprovante" => $nomeArquivo]);
+        "comprovante" => $nomeArquivo
+    ]);
 
-    echo json_encode(["sucesso" => true, "mensagem" => "Lançamento cadastrado com sucesso"]);
+    echo json_encode([
+        "sucesso" => true,
+        "mensagem" => "Lançamento cadastrado com sucesso"
+    ]);
+
     exit;
+
 } catch (PDOException $erro) {
 
     if (is_file($caminhoDestino)) {
@@ -214,7 +250,8 @@ try{
     http_response_code(500);
 
     echo json_encode([
-        "erro" => $erro->getMessage()
+        "erro" => "Não foi possível cadastrar o lançamento."
     ]);
+
     exit;
 }

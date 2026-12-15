@@ -1,6 +1,7 @@
-import Header from "../../components/header"
-import Sidebar from "../../components/sidebar"
+import Header from "../../components/header";
+import Sidebar from "../../components/sidebar";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import styles from "../../styles/paginas.module.css";
 
 export const metadata: Metadata = {
@@ -15,17 +16,14 @@ export default function RootLayout({
 }>) {
   return (
     <div className={styles.layout}>
-      <Sidebar />
+      <Suspense fallback={null}>
+        <Sidebar />
+      </Suspense>
 
       <div className={styles.areaPrincipal}>
         <Header />
-        <main className={styles.conteudo}>
-          {children}
-        </main>
+        <main className={styles.conteudo}>{children}</main>
       </div>
     </div>
-    
-     
-   
   );
 }

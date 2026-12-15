@@ -221,6 +221,7 @@ export default function LancamentosPage() {
         "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarLancamento.php",
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

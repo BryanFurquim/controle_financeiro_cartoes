@@ -93,6 +93,7 @@ export default function EditarCartao() {
         "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarCartao.php",
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

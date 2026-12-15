@@ -1,4 +1,3 @@
-
 import {
   type Usuario,
   type UsuarioMysql,
@@ -10,6 +9,7 @@ export async function buscarUsuarios(): Promise<Usuario[]> {
     "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarUsuarios.php",
     {
       cache: "no-store",
+      credentials: "include",
     },
   );
 

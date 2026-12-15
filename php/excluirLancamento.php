@@ -3,6 +3,7 @@
 header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=utf-8");
 
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
@@ -11,6 +12,7 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 }
 
 require_once "conexao.php";
+require_once __DIR__ . "/controleAcesso.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
@@ -19,6 +21,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 }
 
 try {
+    exigirAcesso($pdo);
+
     $dados = json_decode(file_get_contents("php://input"), true);
 
     $id = filter_var(

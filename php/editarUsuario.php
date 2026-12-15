@@ -2,6 +2,8 @@
 
 header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=utf-8");
 
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
@@ -11,10 +13,25 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 
 require_once "conexao.php";
 require_once "salvarFotoPerfil.php";
+require_once __DIR__ . "/controleAcesso.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
     echo json_encode(["erro" => "Método não permitido."]);
+    exit;
+}
+
+try {
+    exigirAcesso($pdo);
+} catch (RuntimeException $erro) {
+    error_log($erro->getMessage());
+
+    http_response_code(500);
+
+    echo json_encode([
+        "erro" => "Não foi possível verificar o acesso."
+    ]);
+
     exit;
 }
 
@@ -77,6 +94,7 @@ if ($senha !== "") {
 }
 
 try {
+
     $consulta = $pdo->prepare(
         "SELECT id, fotoPerfil FROM usuarios WHERE id = :id"
     );
@@ -97,7 +115,7 @@ try {
         exit;
     }
 
-        $consultaEmail = $pdo->prepare(
+    $consultaEmail = $pdo->prepare(
         "SELECT id FROM usuarios
         WHERE email = :email AND id <> :id"
     );
@@ -116,70 +134,75 @@ try {
 
         exit;
     }
+
     $fotoAtual = $usuario["fotoPerfil"];
     $novaFoto = $fotoAtual;
-    
-    if (isset($_FILES["fotoPerfil"]) && $_FILES["fotoPerfil"]["error"] !== UPLOAD_ERR_NO_FILE) {
-    $novaFoto = salvarFotoPerfil($_FILES["fotoPerfil"]);
 
-} elseif ($removerFoto) {
-    $novaFoto = null;
-}
+    if (
+        isset($_FILES["fotoPerfil"]) &&
+        $_FILES["fotoPerfil"]["error"] !== UPLOAD_ERR_NO_FILE
+    ) {
+        $novaFoto = salvarFotoPerfil($_FILES["fotoPerfil"]);
 
-if ($senha !== "") {
-    $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
+    } elseif ($removerFoto) {
+        $novaFoto = null;
+    }
 
-    $atualizar = $pdo->prepare(
-        "UPDATE usuarios
-        SET nome = :nome,
-            email = :email,
-            fotoPerfil = :fotoPerfil,
-            senha_hash = :senha_hash
-        WHERE id = :id"
-    );
+    if ($senha !== "") {
+        $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
 
-    $atualizar->execute([
-        "nome" => $nome,
-        "email" => $email,
-        "fotoPerfil" => $novaFoto,
-        "senha_hash" => $senhaHash,
-        "id" => $id
-    ]);
+        $atualizar = $pdo->prepare(
+            "UPDATE usuarios
+            SET nome = :nome,
+                email = :email,
+                fotoPerfil = :fotoPerfil,
+                senha_hash = :senha_hash
+            WHERE id = :id"
+        );
 
-} else {
-    $atualizar = $pdo->prepare(
-        "UPDATE usuarios
-        SET nome = :nome,
-            email = :email,
-            fotoPerfil = :fotoPerfil
-        WHERE id = :id"
-    );
+        $atualizar->execute([
+            "nome" => $nome,
+            "email" => $email,
+            "fotoPerfil" => $novaFoto,
+            "senha_hash" => $senhaHash,
+            "id" => $id
+        ]);
 
-    $atualizar->execute([
-        "nome" => $nome,
-        "email" => $email,
-        "fotoPerfil" => $novaFoto,
-        "id" => $id
-    ]);
-}
+    } else {
+        $atualizar = $pdo->prepare(
+            "UPDATE usuarios
+            SET nome = :nome,
+                email = :email,
+                fotoPerfil = :fotoPerfil
+            WHERE id = :id"
+        );
 
-if ($fotoAtual !== null && $fotoAtual !== $novaFoto) {
-    $caminhoFoto = __DIR__ . "/fotosPerfil/" . basename($fotoAtual);
+        $atualizar->execute([
+            "nome" => $nome,
+            "email" => $email,
+            "fotoPerfil" => $novaFoto,
+            "id" => $id
+        ]);
+    }
 
-    if (is_file($caminhoFoto)) {
-        if (!unlink($caminhoFoto)) {
-            error_log("Não foi possível excluir a foto antiga.");
+    if ($fotoAtual !== null && $fotoAtual !== $novaFoto) {
+        $caminhoFoto = __DIR__ . "/fotosPerfil/" . basename($fotoAtual);
+
+        if (is_file($caminhoFoto)) {
+            if (!unlink($caminhoFoto)) {
+                error_log("Não foi possível excluir a foto antiga.");
+            }
         }
     }
-}
 
-http_response_code(200);
+    http_response_code(200);
 
-echo json_encode([
-    "sucesso" => true,
-    "mensagem" => "Usuário atualizado com sucesso."
-]);
-    } catch (PDOException $erro) {
+    echo json_encode([
+        "sucesso" => true,
+        "mensagem" => "Usuário atualizado com sucesso."
+    ]);
+
+} catch (PDOException $erro) {
 
     if (isset($novaFoto) && $novaFoto !== $fotoAtual) {
         $caminhoFoto = __DIR__ . "/fotosPerfil/" . basename($novaFoto);

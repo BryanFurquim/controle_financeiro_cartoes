@@ -80,6 +80,7 @@ export default function RegistrarDevolucao() {
     try {
       const resposta = await fetch(`${api}/registrarDevolucao.php`, {
         method: "POST",
+        credentials: "include",
         body: dados,
       });
 

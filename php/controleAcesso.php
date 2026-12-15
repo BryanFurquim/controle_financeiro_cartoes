@@ -71,3 +71,20 @@ function validarAcesso(PDO $pdo): ?int
 
     return (int) $usuarioLogado["id"];
 }
+
+function exigirAcesso(PDO $pdo): int
+{
+    $usuarioId = validarAcesso($pdo);
+
+    if ($usuarioId === null) {
+        http_response_code(401);
+
+        echo json_encode([
+            "erro" => "Acesso não autorizado."
+        ]);
+
+        exit;
+    }
+
+    return $usuarioId;
+}

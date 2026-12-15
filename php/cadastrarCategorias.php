@@ -3,8 +3,9 @@
 header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Credentials: true");
 
-if($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
+if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     http_response_code(204);
     exit;
 }
@@ -12,11 +13,26 @@ if($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 header("Content-Type: application/json; charset=utf-8");
 
 require_once "conexao.php";
+require_once __DIR__ . "/controleAcesso.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
 
     echo json_encode(["erro" => "Método não permitido"]);
+    exit;
+}
+
+try {
+    exigirAcesso($pdo);
+} catch (RuntimeException $erro) {
+    error_log($erro->getMessage());
+
+    http_response_code(500);
+
+    echo json_encode([
+        "erro" => "Não foi possível verificar o acesso."
+    ]);
+
     exit;
 }
 
@@ -35,6 +51,7 @@ $valor = preg_replace("/[^a-z0-9]+/", "_", $valor);
 $valor = trim($valor, "_");
 
 try {
+
     $consulta = $pdo->prepare(
         "SELECT id FROM categorias WHERE valor = :valor"
     );

@@ -1,12 +1,36 @@
 <?php
 
 header("Access-Control-Allow-Origin: http://localhost:3000");
+header("Access-Control-Allow-Methods: GET, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=utf-8");
 
+if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
+    http_response_code(204);
+    exit;
+}
+
 require_once "conexao.php";
+require_once __DIR__ . "/controleAcesso.php";
+
+if ($_SERVER["REQUEST_METHOD"] !== "GET") {
+    http_response_code(405);
+
+    echo json_encode([
+        "erro" => "Método não permitido."
+    ]);
+
+    exit;
+}
 
 try {
-    $consulta = $pdo->query("SELECT * FROM lancamentos ORDER BY id DESC");
+    exigirAcesso($pdo);
+
+    $consulta = $pdo->query(
+        "SELECT * FROM lancamentos ORDER BY id DESC"
+    );
+
     $lancamentos = $consulta->fetchAll(PDO::FETCH_ASSOC);
 
     echo json_encode($lancamentos);
@@ -14,5 +38,7 @@ try {
 } catch (PDOException $erro) {
     http_response_code(500);
 
-    echo json_encode(["erro" => "Erro ao consultar lançamentos"]);
+    echo json_encode([
+        "erro" => "Erro ao consultar lançamentos"
+    ]);
 }

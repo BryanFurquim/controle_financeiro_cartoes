@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -62,6 +61,7 @@ export default function NovaCategoria() {
         "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarCategorias.php",
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

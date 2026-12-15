@@ -29,6 +29,7 @@ export default function ControleRetirada({ cartao }: Props) {
     try {
       const resposta = await fetch(`${api}/listarUsuarios.php`, {
         cache: "no-store",
+        credentials: "include",
       });
 
       if (!resposta.ok) {
@@ -103,6 +104,7 @@ export default function ControleRetirada({ cartao }: Props) {
     try {
       const resposta = await fetch(`${api}/${endpoint}`, {
         method: "POST",
+        credentials: "include",
         body: dados,
       });
 

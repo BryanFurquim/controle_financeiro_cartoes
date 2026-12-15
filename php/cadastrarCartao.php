@@ -3,6 +3,7 @@
 header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=utf-8");
 
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
@@ -11,10 +12,25 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 }
 
 require_once "conexao.php";
+require_once __DIR__ . "/controleAcesso.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
     echo json_encode(["erro" => "Método não permitido."]);
+    exit;
+}
+
+try {
+    exigirAcesso($pdo);
+} catch (RuntimeException $erro) {
+    error_log($erro->getMessage());
+
+    http_response_code(500);
+
+    echo json_encode([
+        "erro" => "Não foi possível verificar o acesso."
+    ]);
+
     exit;
 }
 
@@ -60,6 +76,7 @@ if (empty($validade) || !preg_match('/^(0[1-9]|1[0-2])\/[0-9]{2}$/D', $validade)
 }
 
 try {
+
     $consulta = $pdo->prepare("
         INSERT INTO cartoes (
             final,

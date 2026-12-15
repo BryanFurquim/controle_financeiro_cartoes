@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -86,6 +85,7 @@ export default function Cartoes() {
     try {
       const resposta = await fetch(`${api}/excluirCartao.php`, {
         method: "POST",
+        credentials: "include",
         body: new URLSearchParams({
           id: cartao.id,
         }),

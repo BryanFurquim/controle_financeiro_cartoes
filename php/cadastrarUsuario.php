@@ -2,6 +2,8 @@
 
 header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=utf-8");
 
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
@@ -11,10 +13,25 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 
 require_once "conexao.php";
 require_once "salvarFotoPerfil.php";
+require_once __DIR__ . "/controleAcesso.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
     echo json_encode(["erro" => "Método não permitido."]);
+    exit;
+}
+
+try {
+    exigirAcesso($pdo);
+} catch (RuntimeException $erro) {
+    error_log($erro->getMessage());
+
+    http_response_code(500);
+
+    echo json_encode([
+        "erro" => "Não foi possível verificar o acesso."
+    ]);
+
     exit;
 }
 
@@ -50,9 +67,8 @@ if (strlen($senha) > 72 || strpos($senha, "\0") !== false) {
 
 $fotoPerfil = null;
 
-
-
 try {
+
     $consulta = $pdo->prepare(
         "SELECT id FROM usuarios WHERE email = :email"
     );
@@ -63,29 +79,35 @@ try {
 
     if ($consulta->fetch()) {
         http_response_code(409);
+
         echo json_encode([
             "erro" => "Este e-mail já está cadastrado."
         ]);
+
         exit;
     }
 
     $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
-    
-if (isset($_FILES["fotoPerfil"]) && $_FILES["fotoPerfil"]["error"] !== UPLOAD_ERR_NO_FILE) {
-    $fotoPerfil = salvarFotoPerfil($_FILES["fotoPerfil"]);
-}
 
-$cadastro = $pdo->prepare(
-    "INSERT INTO usuarios (nome, email, senha_hash, fotoPerfil)
-    VALUES (:nome, :email, :senha_hash, :fotoPerfil)"
-);
+    if (
+        isset($_FILES["fotoPerfil"]) &&
+        $_FILES["fotoPerfil"]["error"] !== UPLOAD_ERR_NO_FILE
+    ) {
+        $fotoPerfil = salvarFotoPerfil($_FILES["fotoPerfil"]);
+    }
 
-$cadastro->execute([
-    "nome" => $nome,
-    "email" => $email,
-    "senha_hash" => $senhaHash,
-    "fotoPerfil" => $fotoPerfil
-]);
+    $cadastro = $pdo->prepare(
+        "INSERT INTO usuarios (nome, email, senha_hash, fotoPerfil)
+        VALUES (:nome, :email, :senha_hash, :fotoPerfil)"
+    );
+
+    $cadastro->execute([
+        "nome" => $nome,
+        "email" => $email,
+        "senha_hash" => $senhaHash,
+        "fotoPerfil" => $fotoPerfil
+    ]);
+
     http_response_code(201);
 
     echo json_encode([
@@ -94,15 +116,18 @@ $cadastro->execute([
     ]);
 
 } catch (PDOException $erro) {
+
     if ($fotoPerfil !== null) {
-    unlink(__DIR__ . "/fotosPerfil/" . $fotoPerfil);
+        unlink(__DIR__ . "/fotosPerfil/" . $fotoPerfil);
     }
-    
+
     if (($erro->errorInfo[1] ?? null) == 1062) {
         http_response_code(409);
+
         echo json_encode([
             "erro" => "Este e-mail já está cadastrado."
         ]);
+
         exit;
     }
 
@@ -111,9 +136,8 @@ $cadastro->execute([
     echo json_encode([
         "erro" => "Não foi possível cadastrar o usuário."
     ]);
-}
 
-catch (RuntimeException $erro) {
+} catch (RuntimeException $erro) {
     http_response_code(400);
 
     echo json_encode([

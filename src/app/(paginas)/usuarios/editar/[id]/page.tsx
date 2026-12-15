@@ -46,6 +46,9 @@ export default function EditarUsuario() {
       try {
         const resposta = await fetch(
           `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/buscarUsuario.php?id=${idUsuario}`,
+          {
+            credentials: "include",
+          },
         );
 
         if (!resposta.ok) {
@@ -102,6 +105,7 @@ export default function EditarUsuario() {
         "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarUsuario.php",
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -56,6 +55,7 @@ export default function EditarCategoria() {
       `${api}/buscarCategoria.php?id=${encodeURIComponent(idCategoria)}`,
       {
         cache: "no-store",
+        credentials: "include",
       },
     )
       .then(async (resposta) => {
@@ -139,6 +139,7 @@ export default function EditarCategoria() {
         `${api}/editarCategoria.php`,
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

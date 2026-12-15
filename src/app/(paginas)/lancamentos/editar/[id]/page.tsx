@@ -77,10 +77,11 @@ export default function EditarLancamento() {
       buscarCategorias(),
       fetch(
         `${api}/buscarLancamento.php?id=${encodeURIComponent(idLancamento)}`,
-        { cache: "no-store" },
+        { cache: "no-store", credentials: "include" },
       ),
       fetch(`${api}/listarLancamentos.php`, {
         cache: "no-store",
+        credentials: "include",
       }),
     ])
       .then(
@@ -285,6 +286,7 @@ export default function EditarLancamento() {
         "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarLancamento.php",
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

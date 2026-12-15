@@ -1,4 +1,3 @@
-
 "use client";
 
 import Administracao from "@/src/components/Administracao";
@@ -101,6 +100,7 @@ export default function Usuarios() {
         `${api}/excluirUsuario.php`,
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

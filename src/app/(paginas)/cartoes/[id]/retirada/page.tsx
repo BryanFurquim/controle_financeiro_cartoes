@@ -61,6 +61,7 @@ export default function RegistrarRetirada() {
 
         const resposta = await fetch(`${api}/listarUsuarios.php`, {
           cache: "no-store",
+          credentials: "include",
         });
 
         if (!resposta.ok) {
@@ -101,6 +102,7 @@ export default function RegistrarRetirada() {
     try {
       const resposta = await fetch(`${api}/registrarRetirada.php`, {
         method: "POST",
+        credentials: "include",
         body: dados,
       });
 

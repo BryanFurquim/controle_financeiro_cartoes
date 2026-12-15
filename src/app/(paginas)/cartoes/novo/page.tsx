@@ -60,6 +60,7 @@ export default function NovoCartao() {
         "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarCartao.php",
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

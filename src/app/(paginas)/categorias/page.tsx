@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -92,6 +91,7 @@ export default function Categorias() {
         `${api}/excluirCategoria.php`,
         {
           method: "POST",
+          credentials: "include",
           body: dados,
         },
       );

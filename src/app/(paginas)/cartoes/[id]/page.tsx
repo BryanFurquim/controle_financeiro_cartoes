@@ -14,7 +14,7 @@ import {
   CalendarSync,
   User,
 } from "lucide-react";
-
+import { cookies } from "next/headers";
 import Card from "../../../../components/card";
 import styles from "../../../../styles/detalhesCartao.module.css";
 import HistoricoLancamentos from "../../../../components/HistoricoLancamentos";
@@ -32,7 +32,12 @@ type PageProps = {
 export default async function DetalhesCartao({ params }: PageProps) {
   const { id } = await params;
 
-  const cartoes = await buscarCartoes();
+  const cookiesUsuario = await cookies();
+
+  const sessao = cookiesUsuario.get("acesso_usuario");
+
+  const cookieSessao = sessao ? `${sessao.name}=${sessao.value}` : undefined;
+  const cartoes = await buscarCartoes(cookieSessao);
 
   const cartao = cartoes.find((item) => item.id === id);
 
@@ -40,8 +45,7 @@ export default async function DetalhesCartao({ params }: PageProps) {
     notFound();
   }
 
-  const todosLancamentos = await buscarLancamentos();
-
+  const todosLancamentos = await buscarLancamentos(cookieSessao);
   const lancamentos = todosLancamentos.filter(
     (lancamento) => lancamento.cartaoId === id,
   );

@@ -26,66 +26,66 @@ export default function NovoUsuario() {
 
   const router = useRouter();
 
-const [cadastrando, setCadastrando] = useState(false);
+  const [cadastrando, setCadastrando] = useState(false);
 
-const [fotoPerfil, setFotoPerfil] = useState<File | null>(null);
+  const [fotoPerfil, setFotoPerfil] = useState<File | null>(null);
 
-async function cadastrarUsuario() {
-  const erro = validarUsuario({
-    nome,
-    email,
-    senha,
-    confirmarSenha,
-    fotoPerfil
-  });
+  async function cadastrarUsuario() {
+    const erro = validarUsuario({
+      nome,
+      email,
+      senha,
+      confirmarSenha,
+      fotoPerfil,
+    });
 
-  if (erro !== null) {
-    alert(erro);
-    return;
-  }
-
-  const dados = new FormData();
-
-  dados.append("nome", nome.trim());
-  dados.append("email", email.trim());
-  dados.append("senha", senha);
-  if(fotoPerfil) {
-    dados.append("fotoPerfil", fotoPerfil);
-  }
-
-  setCadastrando(true);
-
-  try {
-    const resposta = await fetch(
-      "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarUsuario.php",
-      {
-        method: "POST",
-        body: dados
-      }
-    );
-
-    const resultado = await resposta.json();
-
-    if (!resposta.ok) {
-      alert(resultado.erro ?? "Não foi possível cadastrar o usuário.");
+    if (erro !== null) {
+      alert(erro);
       return;
     }
 
-    setSenha("");
-    setConfirmarSenha("");
+    const dados = new FormData();
 
-    alert("Usuário cadastrado com sucesso!");
+    dados.append("nome", nome.trim());
+    dados.append("email", email.trim());
+    dados.append("senha", senha);
 
-    router.push("/usuarios");
+    if (fotoPerfil) {
+      dados.append("fotoPerfil", fotoPerfil);
+    }
 
-  } catch (erro) {
-    console.error("Erro ao cadastrar usuário:", erro);
-    alert("Não foi possível conectar ao servidor.");
+    setCadastrando(true);
 
-  } finally {
-    setCadastrando(false);
+    try {
+      const resposta = await fetch(
+        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarUsuario.php",
+        {
+          method: "POST",
+          credentials: "include",
+          body: dados,
+        },
+      );
+
+      const resultado = await resposta.json();
+
+      if (!resposta.ok) {
+        alert(resultado.erro ?? "Não foi possível cadastrar o usuário.");
+        return;
+      }
+
+      setSenha("");
+      setConfirmarSenha("");
+
+      alert("Usuário cadastrado com sucesso!");
+
+      router.push("/usuarios");
+    } catch (erro) {
+      console.error("Erro ao cadastrar usuário:", erro);
+      alert("Não foi possível conectar ao servidor.");
+    } finally {
+      setCadastrando(false);
+    }
   }
-}
 
   return (
     <div className={styles.paginaLancamentos}>
@@ -121,8 +121,11 @@ async function cadastrarUsuario() {
         </div>
 
         <div className={styles.formulario}>
+          <FotoPerfil
+            fotoPerfil={fotoPerfil}
+            setFotoPerfil={setFotoPerfil}
+          />
 
-          <FotoPerfil fotoPerfil={fotoPerfil} setFotoPerfil={setFotoPerfil}/>
           <div className={styles.caixa}>
             <label htmlFor="nome">
               Nome completo <span>*</span>
@@ -247,7 +250,6 @@ async function cadastrarUsuario() {
               Cadastrar usuário
             </button>
           </div>
-
         </div>
       </div>
     </div>

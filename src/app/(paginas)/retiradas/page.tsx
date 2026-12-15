@@ -27,6 +27,7 @@ export default function RetiradasPage() {
       try {
         const resposta = await fetch(`${api}/listarRetiradas.php`, {
           cache: "no-store",
+          credentials: "include",
         });
 
         if (!resposta.ok) {
