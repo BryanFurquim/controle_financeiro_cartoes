@@ -37,6 +37,7 @@ try {
 
 $id = filter_input(INPUT_POST, "id", FILTER_VALIDATE_INT);
 $nome = trim($_POST["nome"] ?? "");
+$setor = trim($_POST["setor"] ?? "");
 $email = trim($_POST["email"] ?? "");
 $senha = $_POST["senha"] ?? "";
 $removerFoto = ($_POST["removerFoto"] ?? "0") === "1";
@@ -56,6 +57,16 @@ if ($nome === "" || mb_strlen($nome) > 100) {
 
     echo json_encode([
         "erro" => "Informe um nome válido."
+    ]);
+
+    exit;
+}
+
+if ($setor === "" || mb_strlen($setor) > 100) {
+    http_response_code(400);
+
+    echo json_encode([
+        "erro" => "Informe um setor válido."
     ]);
 
     exit;
@@ -154,6 +165,7 @@ try {
         $atualizar = $pdo->prepare(
             "UPDATE usuarios
             SET nome = :nome,
+                setor = :setor,
                 email = :email,
                 fotoPerfil = :fotoPerfil,
                 senha_hash = :senha_hash
@@ -162,6 +174,7 @@ try {
 
         $atualizar->execute([
             "nome" => $nome,
+            "setor" => $setor,
             "email" => $email,
             "fotoPerfil" => $novaFoto,
             "senha_hash" => $senhaHash,
@@ -172,6 +185,7 @@ try {
         $atualizar = $pdo->prepare(
             "UPDATE usuarios
             SET nome = :nome,
+                setor = :setor,
                 email = :email,
                 fotoPerfil = :fotoPerfil
             WHERE id = :id"
@@ -179,6 +193,7 @@ try {
 
         $atualizar->execute([
             "nome" => $nome,
+            "setor" => $setor,
             "email" => $email,
             "fotoPerfil" => $novaFoto,
             "id" => $id
@@ -221,6 +236,8 @@ try {
 
         exit;
     }
+
+    error_log($erro->getMessage());
 
     http_response_code(500);
 

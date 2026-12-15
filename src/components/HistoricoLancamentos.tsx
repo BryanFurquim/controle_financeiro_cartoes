@@ -39,7 +39,6 @@ import { somarValores, formatarMoeda } from "../lib/calculosFinanceiros";
 
 type HistoricoLancamentosProps = {
   lancamentos: Lancamento[];
-  responsavel: string;
   mostrarFiltroCartao?: boolean;
   titulo?: string;
   excluir?: (id: Lancamento["id"]) => void | Promise<void>;
@@ -77,7 +76,6 @@ function formatarData(data: string) {
 
 export default function HistoricoLancamentos({
   lancamentos,
-  responsavel,
   mostrarFiltroCartao = true,
   titulo = "Histórico de Lançamentos do Cartão",
   excluir,
@@ -431,7 +429,7 @@ export default function HistoricoLancamentos({
 
                       <td>
                         <div className={styles.responsavelLancamento}>
-                          <strong>{responsavel}</strong>
+                          <strong>{lancamento.lancadoPor ?? "Não identificado"}</strong>
 
                           <small>
                             {formatarData(lancamento.dataLancamento)}

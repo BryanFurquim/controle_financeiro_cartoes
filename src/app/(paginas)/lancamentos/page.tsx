@@ -146,7 +146,6 @@ export default function LancamentosPage() {
       ) : (
         <HistoricoLancamentos
           lancamentos={lancamentos}
-          responsavel="Administrador"
           mostrarFiltroCartao={true}
           titulo="Histórico geral de lançamentos"
           excluir={excluirLancamento}

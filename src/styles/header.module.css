@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 64px;
-  padding: 16px 24px;
+  padding: 12px 24px;
   background-color: #ffffff;
   border-bottom: 1px solid #e5e7eb;
 }
@@ -27,20 +27,10 @@
   font-size: 12px;
 }
 
-.nomeEmpresa
- strong {
+.nomeEmpresa strong {
   color: #111827;
   font-size: 14px;
   font-weight: 600;
-}
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: 12px 24px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
 }
 
 .acoesHeader {
@@ -70,6 +60,7 @@
   border: 1.5px solid white;
   border-radius: 50%;
 }
+
 .usuario {
   display: flex;
   align-items: center;
@@ -82,11 +73,20 @@
   justify-content: center;
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
+  overflow: hidden;
   border-radius: 50%;
   background-color: #f1e8b2;
   color: #000000;
   font-size: 14px;
   font-weight: 600;
+}
+
+.fotoPerfil {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .userInfo {
@@ -104,13 +104,4 @@
 .setor {
   color: #6b7280;
   font-size: 12px;
-}
-
-.UserType {
-  padding: 5px 10px;
-  border-radius: 6px;
-  background-color: #3e8ffa70;
-  color: #002df5;
-  font-size: 12px;
-  font-weight: 750;
 }

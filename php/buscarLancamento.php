@@ -33,7 +33,13 @@ try {
     exigirAcesso($pdo);
 
     $consulta = $pdo->prepare(
-        "SELECT * FROM lancamentos WHERE id = :id"
+        "SELECT
+            lancamentos.*,
+            usuarios.nome AS lancado_por
+        FROM lancamentos
+        LEFT JOIN usuarios
+            ON usuarios.id = lancamentos.usuario_id
+        WHERE lancamentos.id = :id"
     );
 
     $consulta->execute(["id" => $id]);
@@ -48,7 +54,9 @@ try {
 
     echo json_encode($lancamento);
 
-} catch (PDOException $erro) {
+} catch (RuntimeException $erro) {
+    error_log($erro->getMessage());
+
     http_response_code(500);
 
     echo json_encode([

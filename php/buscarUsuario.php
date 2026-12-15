@@ -33,7 +33,7 @@ try {
     exigirAcesso($pdo);
 
     $consulta = $pdo->prepare(
-        "SELECT id, nome, email, fotoPerfil, data_registro
+        "SELECT id, nome, setor, email, fotoPerfil, data_registro
         FROM usuarios
         WHERE id = :id"
     );
@@ -52,7 +52,9 @@ try {
 
     echo json_encode($usuario);
 
-} catch (PDOException $erro) {
+} catch (RuntimeException $erro) {
+    error_log($erro->getMessage());
+
     http_response_code(500);
     echo json_encode([
         "erro" => "Não foi possível buscar o usuário."

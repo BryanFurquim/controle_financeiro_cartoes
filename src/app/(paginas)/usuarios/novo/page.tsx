@@ -17,6 +17,7 @@ import FotoPerfil from "../../../../components/FotoPerfil";
 
 export default function NovoUsuario() {
   const [nome, setNome] = useState("");
+  const [setor, setSetor] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
@@ -33,6 +34,7 @@ export default function NovoUsuario() {
   async function cadastrarUsuario() {
     const erro = validarUsuario({
       nome,
+      setor,
       email,
       senha,
       confirmarSenha,
@@ -47,6 +49,7 @@ export default function NovoUsuario() {
     const dados = new FormData();
 
     dados.append("nome", nome.trim());
+    dados.append("setor", setor.trim());
     dados.append("email", email.trim());
     dados.append("senha", senha);
 
@@ -104,27 +107,20 @@ export default function NovoUsuario() {
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>
-          Novo Usuário
-        </span>
+        <span className={styles.caminhoAtual}>Novo Usuário</span>
       </nav>
 
       <div className={styles.conteudoLancamento}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>
-              ADMINISTRAÇÃO
-            </span>
+            <span className={styles.identificacao}>ADMINISTRAÇÃO</span>
 
             <h1>Novo Usuário</h1>
           </div>
         </div>
 
         <div className={styles.formulario}>
-          <FotoPerfil
-            fotoPerfil={fotoPerfil}
-            setFotoPerfil={setFotoPerfil}
-          />
+          <FotoPerfil fotoPerfil={fotoPerfil} setFotoPerfil={setFotoPerfil} />
 
           <div className={styles.caixa}>
             <label htmlFor="nome">
@@ -139,6 +135,24 @@ export default function NovoUsuario() {
                 maxLength={100}
                 value={nome}
                 onChange={(evento) => setNome(evento.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className={styles.caixa}>
+            <label htmlFor="setor">
+              Setor <span>*</span>
+            </label>
+
+            <div className={styles.caixaInput}>
+              <input
+                id="setor"
+                type="text"
+                placeholder="Informe o setor do usuário"
+                maxLength={100}
+                value={setor}
+                onChange={(evento) => setSetor(evento.target.value)}
                 required
               />
             </div>
@@ -184,11 +198,7 @@ export default function NovoUsuario() {
                 aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
                 onClick={() => setMostrarSenha(!mostrarSenha)}
               >
-                {mostrarSenha ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
+                {mostrarSenha ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
@@ -205,9 +215,7 @@ export default function NovoUsuario() {
                 placeholder="Digite novamente a senha"
                 autoComplete="new-password"
                 value={confirmarSenha}
-                onChange={(evento) =>
-                  setConfirmarSenha(evento.target.value)
-                }
+                onChange={(evento) => setConfirmarSenha(evento.target.value)}
                 required
               />
 
@@ -219,9 +227,7 @@ export default function NovoUsuario() {
                     ? "Ocultar confirmação de senha"
                     : "Mostrar confirmação de senha"
                 }
-                onClick={() =>
-                  setMostrarConfirmarSenha(!mostrarConfirmarSenha)
-                }
+                onClick={() => setMostrarConfirmarSenha(!mostrarConfirmarSenha)}
               >
                 {mostrarConfirmarSenha ? (
                   <EyeOff size={18} />
@@ -233,10 +239,7 @@ export default function NovoUsuario() {
           </div>
 
           <div className={styles.acoesFormulario}>
-            <Link
-              href="/usuarios"
-              className={styles.botaoCancelar}
-            >
+            <Link href="/usuarios" className={styles.botaoCancelar}>
               Cancelar
             </Link>
 

@@ -30,6 +30,7 @@ import EstadoCarregamento from "../../../../components/EstadoCarregamento";
 import EstadoErro from "../../../../components/EstadoErro";
 import type { Lancamento } from "../../../../types/lancamento";
 import { buscarLancamentos } from "../../../../lib/buscarLancamentos";
+import { buscarUsuarioAutenticado, type UsuarioAutenticado } from "../../../../lib/buscarUsuarioAutenticado";
 import {
   calcularGastoMensal,
   calcularSaldo,
@@ -37,6 +38,7 @@ import {
 } from "../../../../lib/calculosFinanceiros";
 
 export default function LancamentosPage() {
+  const [usuario, setUsuario] = useState<UsuarioAutenticado | null>(null);
   const [cartoes, setCartoes] = useState<Cartao[]>([]);
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState("");
@@ -81,10 +83,11 @@ export default function LancamentosPage() {
   useEffect(() => {
     let ativo = true;
 
-    Promise.all([buscarCartoes(), buscarCategorias(), buscarLancamentos()])
-      .then(([dadosCartoes, dadosCategorias, dadosLancamentos]) => {
+    Promise.all([buscarCartoes(), buscarCategorias(), buscarLancamentos(), buscarUsuarioAutenticado()])
+      .then(([dadosCartoes, dadosCategorias, dadosLancamentos, dadosUsuario]) => {
         if (!ativo) return;
 
+        setUsuario(dadosUsuario);
         setCartoes(dadosCartoes);
         setCategorias(dadosCategorias);
         setLancamentos(dadosLancamentos);
@@ -192,7 +195,7 @@ export default function LancamentosPage() {
   }
 
   async function enviarLancamento() {
-    if (salvando || !validacao()) {
+    if (salvando || !usuario || !validacao()) {
       return;
     }
 
@@ -556,8 +559,7 @@ export default function LancamentosPage() {
               <LockKeyhole size={14} />
 
               <span>
-                <strong>Lançado por:</strong> {beneficiarioSelecionado} (sessão
-                segura)
+                <strong>Lançado por:</strong> {usuario?.nome ?? "Não identificado"} (sessão segura)
               </span>
             </div>
           </div>

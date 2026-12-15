@@ -273,7 +273,6 @@ export default async function DetalhesCartao({ params }: PageProps) {
 
         <HistoricoLancamentos
           lancamentos={lancamentos}
-          responsavel={cartao.responsavel}
           mostrarFiltroCartao={false}
         />
       </section>

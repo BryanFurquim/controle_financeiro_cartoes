@@ -36,12 +36,19 @@ try {
 }
 
 $nome = trim($_POST["nome"] ?? "");
+$setor = trim($_POST["setor"] ?? "");
 $email = trim($_POST["email"] ?? "");
 $senha = $_POST["senha"] ?? "";
 
 if ($nome === "" || mb_strlen($nome) > 100) {
     http_response_code(400);
     echo json_encode(["erro" => "Informe um nome válido."]);
+    exit;
+}
+
+if ($setor === "" || mb_strlen($setor) > 100) {
+    http_response_code(400);
+    echo json_encode(["erro" => "Informe um setor válido."]);
     exit;
 }
 
@@ -97,12 +104,13 @@ try {
     }
 
     $cadastro = $pdo->prepare(
-        "INSERT INTO usuarios (nome, email, senha_hash, fotoPerfil)
-        VALUES (:nome, :email, :senha_hash, :fotoPerfil)"
+    "INSERT INTO usuarios (nome, setor, email, senha_hash, fotoPerfil)
+    VALUES (:nome, :setor, :email, :senha_hash, :fotoPerfil)"
     );
 
     $cadastro->execute([
         "nome" => $nome,
+        "setor" => $setor,
         "email" => $email,
         "senha_hash" => $senhaHash,
         "fotoPerfil" => $fotoPerfil

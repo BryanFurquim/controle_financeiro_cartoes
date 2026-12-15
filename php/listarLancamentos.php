@@ -28,14 +28,22 @@ try {
     exigirAcesso($pdo);
 
     $consulta = $pdo->query(
-        "SELECT * FROM lancamentos ORDER BY id DESC"
+        "SELECT
+            lancamentos.*,
+            usuarios.nome AS lancado_por
+        FROM lancamentos
+        LEFT JOIN usuarios
+            ON usuarios.id = lancamentos.usuario_id
+        ORDER BY lancamentos.id DESC"
     );
 
     $lancamentos = $consulta->fetchAll(PDO::FETCH_ASSOC);
 
     echo json_encode($lancamentos);
 
-} catch (PDOException $erro) {
+} catch (RuntimeException $erro) {
+    error_log($erro->getMessage());
+
     http_response_code(500);
 
     echo json_encode([

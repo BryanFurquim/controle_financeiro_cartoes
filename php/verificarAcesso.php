@@ -2,7 +2,7 @@
 
 header("Access-Control-Allow-Origin: http://localhost:3000");
 header("Access-Control-Allow-Credentials: true");
-header("Content-Type: application/json");
+header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store");
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
@@ -31,7 +31,7 @@ try {
         exit;
     }
 
-    $sql = "SELECT id, nome, email, fotoPerfil
+    $sql = "SELECT id, nome, setor, email, fotoPerfil
             FROM usuarios
             WHERE id = :id";
 

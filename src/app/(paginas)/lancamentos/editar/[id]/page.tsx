@@ -5,6 +5,7 @@ import {
   ChevronDown,
   CircleHelp,
   Clock3,
+  LockKeyhole,
   CreditCard,
   ExternalLink,
   ChevronRight,
@@ -610,6 +611,13 @@ export default function EditarLancamento() {
 
               <span>
                 A data e hora do lançamento original serão preservadas.
+              </span>
+            </div>
+            <div className={styles.informacaoUsuario}>
+              <LockKeyhole size={14} />
+              <span>
+                <strong>Lançado por:</strong>{" "}
+                {lancamentoOriginal.lancado_por ?? "Não identificado"}
               </span>
             </div>
           </div>

@@ -17,14 +17,13 @@ require_once __DIR__ . "/controleAcesso.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
-
     echo json_encode(["erro" => "Método não permitido"]);
     exit;
 }
 
 try {
-    exigirAcesso($pdo);
-} catch (PDOException $erro) {
+    $usuarioId = exigirAcesso($pdo);
+} catch (RuntimeException $erro) {
     error_log($erro->getMessage());
 
     http_response_code(500);
@@ -62,7 +61,7 @@ if (
 if (!is_numeric($valor) || $valor <= 0) {
     http_response_code(400);
 
-    echo json_encode(["erro" => " O valor deve ser um número maior que zero"]);
+    echo json_encode(["erro" => "O valor deve ser um número maior que zero"]);
     exit;
 }
 
@@ -101,7 +100,6 @@ $saldoDisponivel = $cartao["limite"] - $totalGasto;
 
 if ($valor > $saldoDisponivel) {
     http_response_code(400);
-
     echo json_encode([
         "erro" => "O valor ultrapassa o saldo disponível do cartão."
     ]);
@@ -119,7 +117,6 @@ $consultaCategoria->execute([
 
 if (!$consultaCategoria->fetch()) {
     http_response_code(400);
-
     echo json_encode([
         "erro" => "A categoria informada não existe."
     ]);
@@ -206,7 +203,8 @@ try {
         departamento,
         finalidade,
         estabelecimento,
-        comprovante) VALUES (
+        comprovante,
+        usuario_id) VALUES (
         :cartao_id,
         :categoria,
         :valor,
@@ -215,7 +213,8 @@ try {
         :departamento,
         :finalidade,
         :estabelecimento,
-        :comprovante)"
+        :comprovante,
+        :usuario_id)"
     );
 
     $consulta->execute([
@@ -227,7 +226,8 @@ try {
         "departamento" => $departamento,
         "finalidade" => $finalidade,
         "estabelecimento" => $estabelecimento,
-        "comprovante" => $nomeArquivo
+        "comprovante" => $nomeArquivo,
+        "usuario_id" => $usuarioId
     ]);
 
     echo json_encode([

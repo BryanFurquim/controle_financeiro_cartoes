@@ -12,6 +12,8 @@ export type Lancamento = {
   departamento: string;
   dataLancamento: string;
   comprovante: string;
+  usuarioId: number | null;
+  lancadoPor: string | null;
 };
 
 export type LancamentoMysql = {
@@ -26,6 +28,8 @@ export type LancamentoMysql = {
   finalidade: string;
   comprovante: string;
   data_registro: string;
+  usuario_id: number | null;
+  lancado_por: string | null;
 };
 
 export function converterLancamento(
@@ -51,5 +55,7 @@ export function converterLancamento(
       .toUpperCase(),
     comprovante: lancamento.comprovante,
     dataLancamento: lancamento.data_registro,
+    usuarioId: lancamento.usuario_id,
+    lancadoPor: lancamento.lancado_por,
   };
 }

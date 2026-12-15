@@ -12,7 +12,7 @@ try {
     exigirAcesso($pdo);
 
     $consulta = $pdo->query(
-        "SELECT id, nome, email, fotoPerfil, data_registro
+        "SELECT id, nome, setor, email, fotoPerfil, data_registro
         FROM usuarios
         ORDER BY id ASC"
     );

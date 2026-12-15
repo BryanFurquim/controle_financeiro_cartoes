@@ -20,6 +20,7 @@ import EstadoErro from "@/src/components/EstadoErro";
 
 export default function EditarUsuario() {
   const [nome, setNome] = useState("");
+  const [setor, setSetor] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
@@ -58,6 +59,7 @@ export default function EditarUsuario() {
         const dados: UsuarioMysql = await resposta.json();
 
         setNome(dados.nome);
+        setSetor(dados.setor ?? "");
         setEmail(dados.email);
         setFotoAtual(dados.fotoPerfil);
       } catch (erro) {
@@ -74,6 +76,7 @@ export default function EditarUsuario() {
   async function salvarAlteracoes() {
     const erro = validarUsuario({
       nome,
+      setor,
       email,
       senha,
       confirmarSenha,
@@ -90,6 +93,7 @@ export default function EditarUsuario() {
 
     dados.append("id", idUsuario);
     dados.append("nome", nome.trim());
+    dados.append("setor", setor.trim());
     dados.append("email", email.trim());
     dados.append("senha", senha);
     dados.append("removerFoto", removerFoto ? "1" : "0");
@@ -193,6 +197,24 @@ export default function EditarUsuario() {
                 maxLength={100}
                 value={nome}
                 onChange={(evento) => setNome(evento.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className={styles.caixa}>
+            <label htmlFor="setor">
+              Setor <span>*</span>
+            </label>
+
+            <div className={styles.caixaInput}>
+              <input
+                id="setor"
+                type="text"
+                placeholder="Informe o setor do usuário"
+                maxLength={100}
+                value={setor}
+                onChange={(evento) => setSetor(evento.target.value)}
                 required
               />
             </div>
