@@ -1,6 +1,8 @@
+
 "use client";
+
 import Link from "next/link";
-import Image from "next/image"
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -14,7 +16,7 @@ import {
   ArrowRightLeft,
 } from "lucide-react";
 import styles from "../styles/sidebar.module.css";
-import {  useState } from "react";
+import { useState } from "react";
 
 const menu = [
   {
@@ -36,7 +38,7 @@ const menu = [
 
 const menuAdministracao = [
   {
-    label:"Cartões",
+    label: "Cartões",
     href: "/cartoes",
     icon: CreditCard,
   },
@@ -45,73 +47,160 @@ const menuAdministracao = [
     href: "/categorias",
     icon: Shapes,
   },
-   {
+  {
     label: "Usuários",
     href: "/usuarios",
     icon: Users,
-  }
-]
+  },
+];
 
 export default function Sidebar() {
   const pathname = usePathname();
 
-  const rotaAdministracao = menuAdministracao.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+  const rotaAdministracao = menuAdministracao.some(
+    (item) =>
+      pathname === item.href ||
+      pathname.startsWith(`${item.href}/`)
+  );
 
-  const [adminAberta, setAdminAberta] = useState<boolean |  null>(null);
+  const [adminAberta, setAdminAberta] =
+    useState<boolean | null>(null);
 
-  const submenuVisivel = adminAberta ?? rotaAdministracao
+  const [saindo, setSaindo] = useState(false);
 
-    return (
-        <aside className={styles.sidebar}>
-            <div className={styles.logo}>
-                <div className={styles.logoIcon}>
-                    <Image src="/logo.png"alt="Logo Controle Gastos"width={173}height={47}/>
-                </div>
-            </div>
+  const submenuVisivel = adminAberta ?? rotaAdministracao;
 
-            <nav className={styles.navigation}>
-              {menu.map((item) => {
-                const Icon = item.icon;
-                const itemSelecionado = pathname === item.href;
+  async function sair() {
+    if (saindo) {
+      return;
+    }
 
-                return (
-                  <Link key={item.href} href={item.href} className={`${styles.menuItem} ${itemSelecionado ? styles.selecionado : ""}`}>
-                    <Icon size={16} />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
+    setSaindo(true);
 
-              <button type="button" onClick={() => setAdminAberta((aberta) => !(aberta ?? rotaAdministracao))}className={`${styles.menuItem} ${styles.adminToggle} ${rotaAdministracao ? styles.selecionado : ""}`}>
-                <Settings2 size={16}/>
-                <span>Administração</span>
-                <ChevronDown size={16} className={`${styles.setaAdmin} ${submenuVisivel ? styles.setaAberta: ""}`}/>
+    try {
+      const resposta = await fetch(
+        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/logout.php",
+        {
+          method: "POST",
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
 
-              </button>
+      const dados = await resposta.json();
 
-                {submenuVisivel && (
-                  <div className={styles.submenu}>
-                {menuAdministracao.map((item) =>{
-                  const Icon = item.icon;
-                  const itemSelecionado = pathname === item.href || pathname.startsWith(`${item.href}/`)
+      if (!resposta.ok || dados.sucesso !== true) {
+        throw new Error(
+          dados.erro ?? "Não foi possível encerrar o acesso."
+        );
+      }
 
-                  return(
-                    <Link key={item.href} href={item.href} className={`${styles.submenuItem} ${itemSelecionado ? styles.submenuSelecionado : ""}`}>
-                      <Icon size={15}/>
-                      <span>{item.label}</span>
-                    </Link>
-                  )
-                })}
-                
-                </div>
-                )}
-            </nav>
+      window.location.replace("/");
+
+    } catch (erro) {
+      console.error("Erro ao realizar logout:", erro);
+
+      alert(
+        "Não foi possível sair do sistema. Tente novamente."
+      );
+
+      setSaindo(false);
+    }
+  }
+
+  return (
+    <aside className={styles.sidebar}>
+      <div className={styles.logo}>
+        <div className={styles.logoIcon}>
+          <Image
+            src="/logo.png"
+            alt="Logo Controle Gastos"
+            width={173}
+            height={47}
+          />
+        </div>
+      </div>
+
+      <nav className={styles.navigation}>
+        {menu.map((item) => {
+          const Icon = item.icon;
+          const itemSelecionado = pathname === item.href;
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`${styles.menuItem} ${
+                itemSelecionado ? styles.selecionado : ""
+              }`}
+            >
+              <Icon size={16} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() =>
+            setAdminAberta(
+              (aberta) => !(aberta ?? rotaAdministracao)
+            )
+          }
+          className={`${styles.menuItem} ${styles.adminToggle} ${
+            rotaAdministracao ? styles.selecionado : ""
+          }`}
+        >
+          <Settings2 size={16} />
+          <span>Administração</span>
+
+          <ChevronDown
+            size={16}
+            className={`${styles.setaAdmin} ${
+              submenuVisivel ? styles.setaAberta : ""
+            }`}
+          />
+        </button>
+
+        {submenuVisivel && (
+          <div className={styles.submenu}>
+            {menuAdministracao.map((item) => {
+              const Icon = item.icon;
+
+              const itemSelecionado =
+                pathname === item.href ||
+                pathname.startsWith(`${item.href}/`);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`${styles.submenuItem} ${
+                    itemSelecionado
+                      ? styles.submenuSelecionado
+                      : ""
+                  }`}
+                >
+                  <Icon size={15} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </nav>
+
       <div className={styles.footer}>
-        <Link href="/" className={styles.sair}>
-        <LogOut size={18} />
-        <span>Sair</span>
-        </Link>
-     </div>
+        <button
+          type="button"
+          className={styles.sair}
+          onClick={sair}
+          disabled={saindo}
+        >
+          <LogOut size={18} />
+          <span>{saindo ? "Saindo..." : "Sair"}</span>
+        </button>
+      </div>
     </aside>
   );
 }

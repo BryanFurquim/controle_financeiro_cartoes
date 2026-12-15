@@ -65,16 +65,27 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 12px;
   color: #2e3033ea;
   text-decoration: none;
+  background-color: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: color 0.2s ease;
 }
 
-.sair:hover {
+.sair:hover:not(:disabled) {
   color: rgb(248, 6, 6);
 }
 
+.sair:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 .adminToggle {
   border: none;
   font-family: inherit;

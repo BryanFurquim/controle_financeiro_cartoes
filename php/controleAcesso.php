@@ -88,3 +88,36 @@ function exigirAcesso(PDO $pdo): int
 
     return $usuarioId;
 }
+
+function encerrarAcesso(PDO $pdo): void
+{
+    iniciarAcesso();
+
+    cancelarAcessoSalvo($pdo);
+
+    $_SESSION = [];
+
+    $parametros = session_get_cookie_params();
+    $nomeSessao = session_name();
+
+    if (!session_destroy()) {
+        throw new RuntimeException(
+            "Não foi possível encerrar a sessão."
+        );
+    }
+
+    if (!setcookie($nomeSessao, "", [
+        "expires" => time() - 3600,
+        "path" => $parametros["path"],
+        "domain" => $parametros["domain"],
+        "secure" => $parametros["secure"],
+        "httponly" => $parametros["httponly"],
+        "samesite" => $parametros["samesite"]
+    ])) {
+        throw new RuntimeException(
+            "Não foi possível remover o cookie da sessão."
+        );
+    }
+
+    unset($_COOKIE[$nomeSessao]);
+}
