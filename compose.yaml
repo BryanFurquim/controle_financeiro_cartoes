@@ -4,11 +4,49 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     volumes:
       - .:/app
       - /app/node_modules
       - /app/.next
     environment:
       NODE_ENV: development
+      API_BACKEND_URL: http://php
     command: npm run dev -- --hostname 0.0.0.0
+    depends_on:
+      - php
+
+  php:
+    build:
+      context: .
+      dockerfile: php/Dockerfile
+    volumes:
+      - ./php:/var/www/html:ro
+      - ./php/fotosPerfil:/var/www/html/fotosPerfil
+      - ./php/comprovantes:/var/www/html/comprovantes
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:?Informe DB_NAME}
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:?Informe DB_PASSWORD}
+      APP_ORIGIN: http://localhost:3001
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:5.7.44
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?Informe DB_NAME}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Informe DB_PASSWORD}
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - dados_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  dados_mysql:
