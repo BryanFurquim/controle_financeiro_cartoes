@@ -1,14 +1,22 @@
 <?php
 
 try {
-    $config = parse_ini_file(
-        __DIR__ . "/../.env",
-        false,
-        INI_SCANNER_RAW
-    );
+    $caminhoConfig = __DIR__ . "/../.env";
 
-    if ($config === false) {
-        throw new RuntimeException("Configuração não encontrada.");
+    $config = [];
+
+    if (is_file($caminhoConfig)) {
+        $config = parse_ini_file(
+            $caminhoConfig,
+            false,
+            INI_SCANNER_RAW
+        );
+
+        if ($config === false) {
+            throw new RuntimeException(
+                "Não foi possível ler o arquivo de configuração."
+            );
+        }
     }
 
     $camposObrigatorios = [
@@ -19,18 +27,27 @@ try {
     ];
 
     foreach ($camposObrigatorios as $campo) {
-    if (!isset($config[$campo])) {
-        throw new RuntimeException(
-            "Configuração obrigatória ausente: " . $campo
-        );
-    }
+        $variavelAmbiente = getenv($campo);
 
-    if ($campo !== "DB_PASSWORD" && trim($config[$campo]) === "") {
-        throw new RuntimeException(
-            "Configuração obrigatória vazia: " . $campo
-        );
+        if ($variavelAmbiente !== false) {
+            $config[$campo] = $variavelAmbiente;
+        }
+
+        if (!isset($config[$campo])) {
+            throw new RuntimeException(
+                "Configuração obrigatória ausente: " . $campo
+            );
+        }
+
+        if (
+            $campo !== "DB_PASSWORD" &&
+            trim($config[$campo]) === ""
+        ) {
+            throw new RuntimeException(
+                "Configuração obrigatória vazia: " . $campo
+            );
+        }
     }
-}
 
     $host = $config["DB_HOST"];
     $banco = $config["DB_NAME"];
