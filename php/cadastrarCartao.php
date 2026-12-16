@@ -84,16 +84,14 @@ try {
             responsavel,
             departamento,
             limite,
-            validade,
-            em_uso
+            validade
         ) VALUES (
             :final,
             :bandeira,
             :responsavel,
             :departamento,
             :limite,
-            :validade,
-            0
+            :validade
         )
     ");
 
