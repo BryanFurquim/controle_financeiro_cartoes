@@ -1,6 +1,6 @@
 <?php
 
-header("Access-Control-Allow-Origin: http://localhost:3000");
+header("Access-Control-Allow-Origin: " . (getenv("APP_ORIGIN") ?: "http://localhost:3000"));
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
@@ -22,7 +22,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
-if (($_SERVER["HTTP_ORIGIN"] ?? "") !== "http://localhost:3000") {
+if (($_SERVER["HTTP_ORIGIN"] ?? "") !== (getenv("APP_ORIGIN") ?: "http://localhost:3000")) {
     http_response_code(403);
 
     echo json_encode([
