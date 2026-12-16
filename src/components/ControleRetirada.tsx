@@ -21,7 +21,7 @@ export default function ControleRetirada({ cartao }: Props) {
   const [processando, setProcessando] = useState(false);
   const [erro, setErro] = useState("");
 
-  const api = "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+  const api = "/api/php";
 
   async function buscarUsuarios() {
     setCarregandoUsuarios(true);
@@ -92,10 +92,7 @@ export default function ControleRetirada({ cartao }: Props) {
     await enviarRequisicao("registrarDevolucao.php", dados);
   }
 
-  async function enviarRequisicao(
-    endpoint: string,
-    dados: FormData
-  ) {
+  async function enviarRequisicao(endpoint: string, dados: FormData) {
     if (processando) return;
 
     setProcessando(true);
@@ -142,9 +139,7 @@ export default function ControleRetirada({ cartao }: Props) {
       >
         <ArrowRightLeft size={13} />
 
-        {cartao.emUso
-          ? "Registrar devolução"
-          : "Registrar retirada"}
+        {cartao.emUso ? "Registrar devolução" : "Registrar retirada"}
       </button>
 
       {modalAberto && (
@@ -157,9 +152,7 @@ export default function ControleRetirada({ cartao }: Props) {
           >
             <div className={styles.modalCabecalho}>
               <h2 id="tituloModalRetirada">
-                {cartao.emUso
-                  ? "Registrar devolução"
-                  : "Registrar retirada"}
+                {cartao.emUso ? "Registrar devolução" : "Registrar retirada"}
               </h2>
 
               <button
@@ -173,22 +166,16 @@ export default function ControleRetirada({ cartao }: Props) {
               </button>
             </div>
 
-            <p className={styles.modalDescricao}>
-              Cartão final {cartao.final}
-            </p>
+            <p className={styles.modalDescricao}>Cartão final {cartao.final}</p>
 
             {cartao.emUso ? (
               <div className={styles.modalConteudo}>
                 <p>
                   Retirado por:{" "}
-                  <strong>
-                    {cartao.retiradoPor || "Não identificado"}
-                  </strong>
+                  <strong>{cartao.retiradoPor || "Não identificado"}</strong>
                 </p>
 
-                <p>
-                  Confirma a devolução deste cartão à tesouraria?
-                </p>
+                <p>Confirma a devolução deste cartão à tesouraria?</p>
               </div>
             ) : (
               <div className={styles.modalConteudo}>
@@ -200,9 +187,7 @@ export default function ControleRetirada({ cartao }: Props) {
                   id="usuarioRetirada"
                   className={styles.modalSelect}
                   value={usuarioSelecionado}
-                  onChange={(e) =>
-                    setUsuarioSelecionado(e.target.value)
-                  }
+                  onChange={(e) => setUsuarioSelecionado(e.target.value)}
                   disabled={carregandoUsuarios || processando}
                 >
                   <option value="">
@@ -212,20 +197,15 @@ export default function ControleRetirada({ cartao }: Props) {
                   </option>
 
                   {usuarios.map((usuario) => (
-                    <option
-                      key={usuario.id}
-                      value={usuario.id}
-                    >
+                    <option key={usuario.id} value={usuario.id}>
                       {usuario.nome}
                     </option>
                   ))}
                 </select>
 
-                {!carregandoUsuarios &&
-                  usuarios.length === 0 &&
-                  !erro && (
-                    <p>Nenhum usuário cadastrado.</p>
-                  )}
+                {!carregandoUsuarios && usuarios.length === 0 && !erro && (
+                  <p>Nenhum usuário cadastrado.</p>
+                )}
               </div>
             )}
 
@@ -246,15 +226,10 @@ export default function ControleRetirada({ cartao }: Props) {
 
               <button
                 className={styles.botaoConfirmar}
-                onClick={
-                  cartao.emUso
-                    ? registrarDevolucao
-                    : registrarRetirada
-                }
+                onClick={cartao.emUso ? registrarDevolucao : registrarRetirada}
                 disabled={
                   processando ||
-                  (!cartao.emUso &&
-                    (carregandoUsuarios || !usuarioSelecionado))
+                  (!cartao.emUso && (carregandoUsuarios || !usuarioSelecionado))
                 }
               >
                 {processando

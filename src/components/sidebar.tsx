@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -58,13 +57,10 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   const rotaAdministracao = menuAdministracao.some(
-    (item) =>
-      pathname === item.href ||
-      pathname.startsWith(`${item.href}/`)
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
 
-  const [adminAberta, setAdminAberta] =
-    useState<boolean | null>(null);
+  const [adminAberta, setAdminAberta] = useState<boolean | null>(null);
 
   const [saindo, setSaindo] = useState(false);
 
@@ -78,31 +74,23 @@ export default function Sidebar() {
     setSaindo(true);
 
     try {
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/logout.php",
-        {
-          method: "POST",
-          credentials: "include",
-          cache: "no-store",
-        }
-      );
+      const resposta = await fetch("/api/php/logout.php", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      });
 
       const dados = await resposta.json();
 
       if (!resposta.ok || dados.sucesso !== true) {
-        throw new Error(
-          dados.erro ?? "Não foi possível encerrar o acesso."
-        );
+        throw new Error(dados.erro ?? "Não foi possível encerrar o acesso.");
       }
 
       window.location.replace("/");
-
     } catch (erro) {
       console.error("Erro ao realizar logout:", erro);
 
-      alert(
-        "Não foi possível sair do sistema. Tente novamente."
-      );
+      alert("Não foi possível sair do sistema. Tente novamente.");
 
       setSaindo(false);
     }
@@ -143,9 +131,7 @@ export default function Sidebar() {
         <button
           type="button"
           onClick={() =>
-            setAdminAberta(
-              (aberta) => !(aberta ?? rotaAdministracao)
-            )
+            setAdminAberta((aberta) => !(aberta ?? rotaAdministracao))
           }
           className={`${styles.menuItem} ${styles.adminToggle} ${
             rotaAdministracao ? styles.selecionado : ""
@@ -168,17 +154,14 @@ export default function Sidebar() {
               const Icon = item.icon;
 
               const itemSelecionado =
-                pathname === item.href ||
-                pathname.startsWith(`${item.href}/`);
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
 
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={`${styles.submenuItem} ${
-                    itemSelecionado
-                      ? styles.submenuSelecionado
-                      : ""
+                    itemSelecionado ? styles.submenuSelecionado : ""
                   }`}
                 >
                   <Icon size={15} />

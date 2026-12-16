@@ -89,14 +89,11 @@ export default function EditarCartao() {
     setSalvando(true);
 
     try {
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarCartao.php",
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch("/api/php/editarCartao.php", {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 

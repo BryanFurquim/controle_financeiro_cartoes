@@ -30,7 +30,10 @@ import EstadoCarregamento from "../../../../components/EstadoCarregamento";
 import EstadoErro from "../../../../components/EstadoErro";
 import type { Lancamento } from "../../../../types/lancamento";
 import { buscarLancamentos } from "../../../../lib/buscarLancamentos";
-import { buscarUsuarioAutenticado, type UsuarioAutenticado } from "../../../../lib/buscarUsuarioAutenticado";
+import {
+  buscarUsuarioAutenticado,
+  type UsuarioAutenticado,
+} from "../../../../lib/buscarUsuarioAutenticado";
 import {
   calcularGastoMensal,
   calcularSaldo,
@@ -83,16 +86,23 @@ export default function LancamentosPage() {
   useEffect(() => {
     let ativo = true;
 
-    Promise.all([buscarCartoes(), buscarCategorias(), buscarLancamentos(), buscarUsuarioAutenticado()])
-      .then(([dadosCartoes, dadosCategorias, dadosLancamentos, dadosUsuario]) => {
-        if (!ativo) return;
+    Promise.all([
+      buscarCartoes(),
+      buscarCategorias(),
+      buscarLancamentos(),
+      buscarUsuarioAutenticado(),
+    ])
+      .then(
+        ([dadosCartoes, dadosCategorias, dadosLancamentos, dadosUsuario]) => {
+          if (!ativo) return;
 
-        setUsuario(dadosUsuario);
-        setCartoes(dadosCartoes);
-        setCategorias(dadosCategorias);
-        setLancamentos(dadosLancamentos);
-        setErro("")
-      })
+          setUsuario(dadosUsuario);
+          setCartoes(dadosCartoes);
+          setCategorias(dadosCategorias);
+          setLancamentos(dadosLancamentos);
+          setErro("");
+        },
+      )
       .catch((erro) => {
         if (!ativo) return;
 
@@ -220,14 +230,11 @@ export default function LancamentosPage() {
         dados.append("comprovante", comprovante);
       }
 
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarLancamento.php",
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch("/api/php/cadastrarLancamento.php", {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 
@@ -559,7 +566,8 @@ export default function LancamentosPage() {
               <LockKeyhole size={14} />
 
               <span>
-                <strong>Lançado por:</strong> {usuario?.nome ?? "Não identificado"} (sessão segura)
+                <strong>Lançado por:</strong>{" "}
+                {usuario?.nome ?? "Não identificado"} (sessão segura)
               </span>
             </div>
           </div>

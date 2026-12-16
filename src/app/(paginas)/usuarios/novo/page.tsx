@@ -60,14 +60,11 @@ export default function NovoUsuario() {
     setCadastrando(true);
 
     try {
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarUsuario.php",
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch("/api/php/cadastrarUsuario.php", {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 

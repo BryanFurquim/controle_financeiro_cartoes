@@ -14,16 +14,13 @@ import { buscarCategorias } from "../../../lib/buscarCategorias";
 import EstadoCarregamento from "../../../components/EstadoCarregamento";
 import EstadoErro from "../../../components/EstadoErro";
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+const api = "/api/php";
 
 function formatarData(data: string) {
   const [dataParte, hora] = data.replace("T", " ").split(" ");
   const [ano, mes, dia] = dataParte.split("-");
 
-  return hora
-    ? `${dia}/${mes}/${ano} -- ${hora}`
-    : `${dia}/${mes}/${ano}`;
+  return hora ? `${dia}/${mes}/${ano} -- ${hora}` : `${dia}/${mes}/${ano}`;
 }
 
 export default function Categorias() {
@@ -87,32 +84,23 @@ export default function Categorias() {
 
       dados.append("id", String(id));
 
-      const resposta = await fetch(
-        `${api}/excluirCategoria.php`,
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch(`${api}/excluirCategoria.php`, {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 
       if (!resposta.ok) {
-        throw new Error(
-          resultado.erro || "Erro ao excluir categoria.",
-        );
+        throw new Error(resultado.erro || "Erro ao excluir categoria.");
       }
 
       setCategorias((categoriasAtuais) =>
-        categoriasAtuais.filter(
-          (categoria) => categoria.id !== id,
-        ),
+        categoriasAtuais.filter((categoria) => categoria.id !== id),
       );
 
-      window.dispatchEvent(
-        new Event("atualizarAdministracao"),
-      );
+      window.dispatchEvent(new Event("atualizarAdministracao"));
     } catch (erro) {
       console.error("Erro ao excluir categoria:", erro);
 
@@ -139,16 +127,13 @@ export default function Categorias() {
               <h2>Categorias de gastos</h2>
 
               <p>
-                Gerenciamento das categorias utilizadas na
-                classificação dos gastos
+                Gerenciamento das categorias utilizadas na classificação dos
+                gastos
               </p>
             </div>
           </div>
 
-          <Link
-            href="/categorias/nova"
-            className={styles.botaoNovaCategoria}
-          >
+          <Link href="/categorias/nova" className={styles.botaoNovaCategoria}>
             <Plus size={16} /> Nova categoria
           </Link>
         </div>
@@ -175,18 +160,14 @@ export default function Categorias() {
                     <th>DATA DE CADASTRO</th>
                     <th>CADASTRADO POR</th>
 
-                    <th className={styles.colunaAcoes}>
-                      AÇÕES
-                    </th>
+                    <th className={styles.colunaAcoes}>AÇÕES</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {categorias.length === 0 ? (
                     <tr>
-                      <td colSpan={4}>
-                        Nenhuma categoria cadastrada.
-                      </td>
+                      <td colSpan={4}>Nenhuma categoria cadastrada.</td>
                     </tr>
                   ) : (
                     categorias.map((categoria) => (
@@ -236,9 +217,7 @@ export default function Categorias() {
                               className={`${styles.botaoAcao} ${styles.excluir}`}
                               aria-label="Excluir categoria"
                               disabled={excluindo}
-                              onClick={() =>
-                                excluirCategoria(categoria.id)
-                              }
+                              onClick={() => excluirCategoria(categoria.id)}
                             >
                               <Trash2 size={14} />
                             </button>

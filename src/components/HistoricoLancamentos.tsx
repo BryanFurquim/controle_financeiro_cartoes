@@ -44,8 +44,7 @@ type HistoricoLancamentosProps = {
   excluir?: (id: Lancamento["id"]) => void | Promise<void>;
 };
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+const api = "/api/php";
 
 const itensPorPagina = 10;
 
@@ -429,7 +428,9 @@ export default function HistoricoLancamentos({
 
                       <td>
                         <div className={styles.responsavelLancamento}>
-                          <strong>{lancamento.lancadoPor ?? "Não identificado"}</strong>
+                          <strong>
+                            {lancamento.lancadoPor ?? "Não identificado"}
+                          </strong>
 
                           <small>
                             {formatarData(lancamento.dataLancamento)}

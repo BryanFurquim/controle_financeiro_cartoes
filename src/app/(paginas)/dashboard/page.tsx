@@ -53,8 +53,7 @@ type IndicadorFinanceiro = {
   percentual: number;
 };
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+const api = "/api/php";
 
 function formatarData(data: string): string {
   const partes = data.split(" ")[0].split("-");

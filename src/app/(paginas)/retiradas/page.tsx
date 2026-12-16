@@ -14,8 +14,7 @@ import {
 import EstadoCarregamento from "@/src/components/EstadoCarregamento";
 import EstadoErro from "@/src/components/EstadoErro";
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+const api = "/api/php";
 
 export default function RetiradasPage() {
   const [retiradas, setRetiradas] = useState<Retirada[]>([]);

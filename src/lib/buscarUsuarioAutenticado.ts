@@ -1,4 +1,3 @@
-
 export type UsuarioAutenticado = {
   id: number;
   nome: string;
@@ -8,14 +7,11 @@ export type UsuarioAutenticado = {
 };
 
 export async function buscarUsuarioAutenticado(): Promise<UsuarioAutenticado> {
-  const resposta = await fetch(
-    "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/verificarAcesso.php",
-    {
-      method: "GET",
-      credentials: "include",
-      cache: "no-store",
-    },
-  );
+  const resposta = await fetch("/api/php/verificarAcesso.php", {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
 
   if (!resposta.ok) {
     throw new Error("Não foi possível identificar o usuário autenticado.");

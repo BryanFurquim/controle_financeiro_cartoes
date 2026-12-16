@@ -12,8 +12,7 @@ import styles from "../../../styles/lancamentosGerais.module.css";
 import type { Lancamento } from "../../../types/lancamento";
 import { buscarLancamentos } from "../../../lib/buscarLancamentos";
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+const api = "/api/php";
 
 export default function LancamentosPage() {
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
@@ -72,30 +71,23 @@ export default function LancamentosPage() {
     setExcluindo(true);
 
     try {
-      const resposta = await fetch(
-        `${api}/excluirLancamento.php`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ id }),
+      const resposta = await fetch(`${api}/excluirLancamento.php`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ id }),
+      });
 
       const resultado = await resposta.json();
 
       if (!resposta.ok) {
-        throw new Error(
-          resultado.erro || "Erro ao excluir lançamento.",
-        );
+        throw new Error(resultado.erro || "Erro ao excluir lançamento.");
       }
 
       setLancamentos((anteriores) =>
-        anteriores.filter(
-          (lancamento) => lancamento.id !== id,
-        ),
+        anteriores.filter((lancamento) => lancamento.id !== id),
       );
 
       alert("Lançamento excluído com sucesso!");
@@ -123,10 +115,7 @@ export default function LancamentosPage() {
           </p>
         </div>
 
-        <Link
-          href="/lancamentos/novo"
-          className={styles.botaoNovo}
-        >
+        <Link href="/lancamentos/novo" className={styles.botaoNovo}>
           + Novo lançamento
         </Link>
       </div>

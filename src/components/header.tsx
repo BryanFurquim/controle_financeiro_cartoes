@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Building2, Bell, UserRound } from "lucide-react";
@@ -61,7 +60,7 @@ export default function Header() {
           <div className={styles.perfil}>
             {usuario?.fotoPerfil && !erroFoto ? (
               <img
-                src={`http://localhost/controle_financeiro/controle_financeiro_cartoes/php/fotosPerfil/${encodeURIComponent(usuario.fotoPerfil)}`}
+                src={`/api/php/fotosPerfil/${encodeURIComponent(usuario.fotoPerfil)}`}
                 alt={`Foto de ${usuario.nome}`}
                 className={styles.fotoPerfil}
                 onError={() => setErroFoto(true)}
@@ -77,13 +76,11 @@ export default function Header() {
             <strong>
               {carregando
                 ? "Carregando..."
-                : usuario?.nome ?? "Usuário não identificado"}
+                : (usuario?.nome ?? "Usuário não identificado")}
             </strong>
 
             <span className={styles.setor}>
-              {carregando
-                ? "Aguarde"
-                : usuario?.setor || "Setor não informado"}
+              {carregando ? "Aguarde" : usuario?.setor || "Setor não informado"}
             </span>
           </div>
         </div>

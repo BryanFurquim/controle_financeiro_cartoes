@@ -30,37 +30,30 @@ export default function Login() {
     setCarregando(true);
 
     try {
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/login.php",
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email,
-            senha,
-            lembrarAcesso,
-          }),
-        }
-      );
+      const resposta = await fetch("/api/php/login.php", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          senha,
+          lembrarAcesso,
+        }),
+      });
 
       const dados = await resposta.json();
 
       if (!resposta.ok || !dados.sucesso) {
-        setErroLogin(
-          dados.erro || "Não foi possível realizar o login."
-        );
+        setErroLogin(dados.erro || "Não foi possível realizar o login.");
 
         return;
       }
 
       router.replace("/dashboard");
     } catch {
-      setErroLogin(
-        "Não foi possível conectar ao servidor."
-      );
+      setErroLogin("Não foi possível conectar ao servidor.");
     } finally {
       setCarregando(false);
     }
@@ -130,15 +123,9 @@ export default function Login() {
               type="button"
               className={styles.password}
               onClick={() => setMostrarSenha(!mostrarSenha)}
-              aria-label={
-                mostrarSenha ? "Ocultar senha" : "Mostrar senha"
-              }
+              aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
             >
-              {mostrarSenha ? (
-                <EyeOff size={16} />
-              ) : (
-                <Eye size={16} />
-              )}
+              {mostrarSenha ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
 
@@ -146,11 +133,8 @@ export default function Login() {
             <input
               type="checkbox"
               checked={lembrarAcesso}
-              onChange={(evento) =>
-                setLembrarAcesso(evento.target.checked)
-              }
+              onChange={(evento) => setLembrarAcesso(evento.target.checked)}
             />
-
             Lembrar acesso neste computador
           </label>
 
@@ -183,8 +167,7 @@ export default function Login() {
       </section>
 
       <p className={styles.footer}>
-        Ambiente Corporativo Seguro • Gestão Interna de Despesas
-        • Versão 2.4.0
+        Ambiente Corporativo Seguro • Gestão Interna de Despesas • Versão 2.4.0
       </p>
     </main>
   );

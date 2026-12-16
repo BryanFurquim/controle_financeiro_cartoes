@@ -24,8 +24,7 @@ import {
   formatarMoeda,
 } from "../../../lib/calculosFinanceiros";
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+const api = "/api/php";
 
 export default function Cartoes() {
   const [cartoes, setCartoes] = useState<Cartao[]>([]);
@@ -117,10 +116,8 @@ export default function Cartoes() {
     }
   }
 
-  const {
-    totalCartoes,
-    limiteTotal: totalLimites,
-  } = calcularIndicadoresGerais(cartoes);
+  const { totalCartoes, limiteTotal: totalLimites } =
+    calcularIndicadoresGerais(cartoes);
 
   return (
     <Administracao>

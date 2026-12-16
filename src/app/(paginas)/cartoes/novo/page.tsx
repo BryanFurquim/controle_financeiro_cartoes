@@ -56,14 +56,11 @@ export default function NovoCartao() {
     dados.append("validade", validade);
 
     try {
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarCartao.php",
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch("/api/php/cadastrarCartao.php", {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
       console.log("Status HTTP:", resposta.status);

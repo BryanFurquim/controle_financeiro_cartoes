@@ -5,18 +5,13 @@ import {
 } from "../types/lancamento";
 
 export async function buscarLancamentos(
-  cookieSessao?: string
+  cookieSessao?: string,
 ): Promise<Lancamento[]> {
-  const resposta = await fetch(
-    "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/listarLancamentos.php",
-    {
-      cache: "no-store",
-      credentials: "include",
-      headers: cookieSessao
-        ? { Cookie: cookieSessao }
-        : undefined,
-    }
-  );
+  const resposta = await fetch("/api/php/listarLancamentos.php", {
+    cache: "no-store",
+    credentials: "include",
+    headers: cookieSessao ? { Cookie: cookieSessao } : undefined,
+  });
 
   if (!resposta.ok) {
     throw new Error("Erro ao buscar lançamentos");

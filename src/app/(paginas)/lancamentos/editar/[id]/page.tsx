@@ -70,8 +70,7 @@ export default function EditarLancamento() {
   useEffect(() => {
     let ativo = true;
 
-    const api =
-      "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+    const api = "/api/php";
 
     Promise.all([
       buscarCartoes(),
@@ -283,14 +282,11 @@ export default function EditarLancamento() {
     setSalvando(true);
 
     try {
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarLancamento.php",
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch("/api/php/editarLancamento.php", {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 

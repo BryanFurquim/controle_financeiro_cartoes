@@ -29,16 +29,14 @@ const SeletorIcones = dynamic(
   },
 );
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+const api = "/api/php";
 
 export default function EditarCategoria() {
   const params = useParams<{ id: string }>();
   const idCategoria = params.id;
   const router = useRouter();
 
-  const [categoria, setCategoria] =
-    useState<CategoriaMysql | null>(null);
+  const [categoria, setCategoria] = useState<CategoriaMysql | null>(null);
 
   const [nomeCategoria, setNomeCategoria] = useState("");
   const [iconeCategoria, setIconeCategoria] = useState("shapes");
@@ -51,22 +49,17 @@ export default function EditarCategoria() {
   useEffect(() => {
     let ativo = true;
 
-    fetch(
-      `${api}/buscarCategoria.php?id=${encodeURIComponent(idCategoria)}`,
-      {
-        cache: "no-store",
-        credentials: "include",
-      },
-    )
+    fetch(`${api}/buscarCategoria.php?id=${encodeURIComponent(idCategoria)}`, {
+      cache: "no-store",
+      credentials: "include",
+    })
       .then(async (resposta) => {
         if (resposta.status === 404) {
           throw new Error("Categoria não encontrada.");
         }
 
         if (!resposta.ok) {
-          throw new Error(
-            "Não foi possível buscar a categoria.",
-          );
+          throw new Error("Não foi possível buscar a categoria.");
         }
 
         const dados: CategoriaMysql = await resposta.json();
@@ -135,14 +128,11 @@ export default function EditarCategoria() {
     setSalvando(true);
 
     try {
-      const resposta = await fetch(
-        `${api}/editarCategoria.php`,
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch(`${api}/editarCategoria.php`, {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado: {
         erro?: string;
@@ -151,10 +141,7 @@ export default function EditarCategoria() {
       } = await resposta.json();
 
       if (!resposta.ok) {
-        alert(
-          resultado.erro ??
-            "Não foi possível atualizar a categoria.",
-        );
+        alert(resultado.erro ?? "Não foi possível atualizar a categoria.");
 
         return;
       }
@@ -186,17 +173,13 @@ export default function EditarCategoria() {
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>
-          Editar Categoria
-        </span>
+        <span className={styles.caminhoAtual}>Editar Categoria</span>
       </nav>
 
       <div className={styles.conteudoLancamento}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>
-              ADMINISTRAÇÃO
-            </span>
+            <span className={styles.identificacao}>ADMINISTRAÇÃO</span>
 
             <h1>Editar Categoria</h1>
           </div>
@@ -226,9 +209,7 @@ export default function EditarCategoria() {
                   type="text"
                   placeholder="Ex.: Manutenção"
                   value={nomeCategoria}
-                  onChange={(evento) =>
-                    setNomeCategoria(evento.target.value)
-                  }
+                  onChange={(evento) => setNomeCategoria(evento.target.value)}
                   maxLength={120}
                   required
                 />
@@ -241,10 +222,7 @@ export default function EditarCategoria() {
             />
 
             <div className={styles.acoesFormulario}>
-              <Link
-                href="/categorias"
-                className={styles.botaoCancelar}
-              >
+              <Link href="/categorias" className={styles.botaoCancelar}>
                 Cancelar
               </Link>
 
@@ -256,9 +234,7 @@ export default function EditarCategoria() {
               >
                 <CheckCircle2 size={14} />
 
-                {salvando
-                  ? "Salvando..."
-                  : "Salvar alterações"}
+                {salvando ? "Salvando..." : "Salvar alterações"}
               </button>
             </div>
           </div>

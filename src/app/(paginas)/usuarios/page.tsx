@@ -11,16 +11,13 @@ import { buscarUsuarios } from "../../../lib/buscarUsuarios";
 import EstadoCarregamento from "../../../components/EstadoCarregamento";
 import EstadoErro from "../../../components/EstadoErro";
 
-const api =
-  "http://localhost/controle_financeiro/controle_financeiro_cartoes/php";
+const api = "/api/php";
 
 function formatarData(data: string) {
   const [dataParte, hora] = data.replace("T", " ").split(" ");
   const [ano, mes, dia] = dataParte.split("-");
 
-  return hora
-    ? `${dia}/${mes}/${ano} -- ${hora}`
-    : `${dia}/${mes}/${ano}`;
+  return hora ? `${dia}/${mes}/${ano} -- ${hora}` : `${dia}/${mes}/${ano}`;
 }
 
 function gerarIniciais(nome: string) {
@@ -54,9 +51,7 @@ export default function Usuarios() {
         if (ativo) {
           console.error("Erro ao buscar usuários:", erro);
 
-          setErroBusca(
-            "Não foi possível carregar os usuários.",
-          );
+          setErroBusca("Não foi possível carregar os usuários.");
         }
       })
       .finally(() => {
@@ -81,9 +76,7 @@ export default function Usuarios() {
       return;
     }
 
-    const confirmar = window.confirm(
-      "Deseja realmente excluir este usuário?",
-    );
+    const confirmar = window.confirm("Deseja realmente excluir este usuário?");
 
     if (!confirmar) {
       return;
@@ -96,33 +89,25 @@ export default function Usuarios() {
 
       dados.append("id", String(id));
 
-      const resposta = await fetch(
-        `${api}/excluirUsuario.php`,
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch(`${api}/excluirUsuario.php`, {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 
       if (!resposta.ok) {
         throw new Error(
-          resultado.erro ||
-            "Não foi possível excluir o usuário.",
+          resultado.erro || "Não foi possível excluir o usuário.",
         );
       }
 
       setUsuarios((usuariosAtuais) =>
-        usuariosAtuais.filter(
-          (usuario) => usuario.id !== id,
-        ),
+        usuariosAtuais.filter((usuario) => usuario.id !== id),
       );
 
-      window.dispatchEvent(
-        new Event("atualizarAdministracao"),
-      );
+      window.dispatchEvent(new Event("atualizarAdministracao"));
 
       alert("Usuário excluído com sucesso!");
     } catch (erro) {
@@ -150,17 +135,11 @@ export default function Usuarios() {
             <div>
               <h2>Usuários do sistema</h2>
 
-              <p>
-                Gerenciamento dos usuários cadastrados no
-                sistema
-              </p>
+              <p>Gerenciamento dos usuários cadastrados no sistema</p>
             </div>
           </div>
 
-          <Link
-            href="/usuarios/novo"
-            className={styles.botaoNovaCategoria}
-          >
+          <Link href="/usuarios/novo" className={styles.botaoNovaCategoria}>
             <Plus size={16} /> Novo usuário
           </Link>
         </div>
@@ -187,26 +166,20 @@ export default function Usuarios() {
                     <th>E-MAIL</th>
                     <th>DATA DE CADASTRO</th>
 
-                    <th className={styles.colunaAcoes}>
-                      AÇÕES
-                    </th>
+                    <th className={styles.colunaAcoes}>AÇÕES</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {usuarios.length === 0 ? (
                     <tr>
-                      <td colSpan={4}>
-                        Nenhum usuário cadastrado.
-                      </td>
+                      <td colSpan={4}>Nenhum usuário cadastrado.</td>
                     </tr>
                   ) : (
                     usuarios.map((usuario) => (
                       <tr key={usuario.id}>
                         <td>
-                          <div
-                            className={styles.categoriaComIcone}
-                          >
+                          <div className={styles.categoriaComIcone}>
                             <span className={styles.fotoUsuario}>
                               {usuario.fotoPerfil ? (
                                 <img
@@ -223,9 +196,7 @@ export default function Usuarios() {
                               )}
                             </span>
 
-                            <span
-                              className={styles.nomeCategoria}
-                            >
+                            <span className={styles.nomeCategoria}>
                               {usuario.nome}
                             </span>
                           </div>
@@ -234,9 +205,7 @@ export default function Usuarios() {
                         <td>{usuario.email}</td>
 
                         <td>
-                          <span
-                            className={styles.dataRegistro}
-                          >
+                          <span className={styles.dataRegistro}>
                             {formatarData(usuario.dataRegistro)}
                           </span>
                         </td>
@@ -254,9 +223,7 @@ export default function Usuarios() {
                             <button
                               type="button"
                               className={`${styles.botaoAcao} ${styles.excluir}`}
-                              onClick={() =>
-                                excluirUsuario(usuario.id)
-                              }
+                              onClick={() => excluirUsuario(usuario.id)}
                               disabled={excluindo}
                               aria-label="Excluir usuário"
                             >

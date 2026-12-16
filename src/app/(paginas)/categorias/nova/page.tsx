@@ -57,14 +57,11 @@ export default function NovaCategoria() {
     dados.append("icone", iconeCategoria);
 
     try {
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/cadastrarCategorias.php",
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch("/api/php/cadastrarCategorias.php", {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado: {
         erro?: string;
@@ -73,10 +70,7 @@ export default function NovaCategoria() {
       } = await resposta.json();
 
       if (!resposta.ok) {
-        alert(
-          resultado.erro ??
-            "Não foi possível cadastrar a categoria.",
-        );
+        alert(resultado.erro ?? "Não foi possível cadastrar a categoria.");
 
         return;
       }
@@ -108,17 +102,13 @@ export default function NovaCategoria() {
 
         <ChevronRight size={13} />
 
-        <span className={styles.caminhoAtual}>
-          Nova Categoria
-        </span>
+        <span className={styles.caminhoAtual}>Nova Categoria</span>
       </nav>
 
       <div className={styles.conteudoLancamento}>
         <div className={styles.topoFormulario}>
           <div>
-            <span className={styles.identificacao}>
-              ADMINISTRAÇÃO
-            </span>
+            <span className={styles.identificacao}>ADMINISTRAÇÃO</span>
 
             <h1>Nova Categoria</h1>
           </div>
@@ -135,9 +125,7 @@ export default function NovaCategoria() {
                 type="text"
                 placeholder="Ex.: Manutenção"
                 value={nomeCategoria}
-                onChange={(evento) =>
-                  setNomeCategoria(evento.target.value)
-                }
+                onChange={(evento) => setNomeCategoria(evento.target.value)}
                 maxLength={120}
                 required
               />
@@ -150,10 +138,7 @@ export default function NovaCategoria() {
           />
 
           <div className={styles.acoesFormulario}>
-            <Link
-              href="/categorias"
-              className={styles.botaoCancelar}
-            >
+            <Link href="/categorias" className={styles.botaoCancelar}>
               Cancelar
             </Link>
 
@@ -165,9 +150,7 @@ export default function NovaCategoria() {
             >
               <CheckCircle2 size={14} />
 
-              {cadastrando
-                ? "Cadastrando..."
-                : "Cadastrar categoria"}
+              {cadastrando ? "Cadastrando..." : "Cadastrar categoria"}
             </button>
           </div>
         </div>

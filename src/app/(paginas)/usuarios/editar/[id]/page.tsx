@@ -46,7 +46,7 @@ export default function EditarUsuario() {
     async function buscarUsuario() {
       try {
         const resposta = await fetch(
-          `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/buscarUsuario.php?id=${idUsuario}`,
+          `/api/php/buscarUsuario.php?id=${idUsuario}`,
           {
             credentials: "include",
           },
@@ -105,14 +105,11 @@ export default function EditarUsuario() {
     setSalvando(true);
 
     try {
-      const resposta = await fetch(
-        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php/editarUsuario.php",
-        {
-          method: "POST",
-          credentials: "include",
-          body: dados,
-        },
-      );
+      const resposta = await fetch("/api/php/editarUsuario.php", {
+        method: "POST",
+        credentials: "include",
+        body: dados,
+      });
 
       const resultado = await resposta.json();
 
@@ -179,7 +176,7 @@ export default function EditarUsuario() {
             setFotoPerfil={setFotoPerfil}
             fotoAtual={
               fotoAtual && !removerFoto
-                ? `http://localhost/controle_financeiro/controle_financeiro_cartoes/php/fotosPerfil/${fotoAtual}`
+                ? `/api/php/fotosPerfil/${fotoAtual}`
                 : null
             }
             removerFotoAtual={() => setRemoverFoto(true)}
