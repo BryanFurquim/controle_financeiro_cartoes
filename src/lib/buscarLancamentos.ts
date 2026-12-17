@@ -7,7 +7,13 @@ import {
 export async function buscarLancamentos(
   cookieSessao?: string,
 ): Promise<Lancamento[]> {
-  const resposta = await fetch("/api/php/listarLancamentos.php", {
+  const enderecoBackend =
+    typeof window === "undefined"
+      ? process.env.API_BACKEND_URL ||
+        "http://localhost/controle_financeiro/controle_financeiro_cartoes/php"
+      : "/api/php";
+
+  const resposta = await fetch(`${enderecoBackend}/listarLancamentos.php`, {
     cache: "no-store",
     credentials: "include",
     headers: cookieSessao ? { Cookie: cookieSessao } : undefined,
