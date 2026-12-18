@@ -1,6 +1,8 @@
 
 import type { Cartao } from "./cartao";
 
+export type TipoDataExportacao = "despesa" | "cadastro";
+
 export type PeriodoExportacao = {
   dataInicial: string;
   dataFinal: string;
@@ -25,6 +27,7 @@ export type ResumoCategoriaRelatorio = {
 
 export type RelatorioFinanceiro = {
   periodo: PeriodoExportacao;
+  tipoData: TipoDataExportacao;
   dataEmissao: string;
   limiteTotal: number;
   totalGasto: number;

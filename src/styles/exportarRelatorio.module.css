@@ -1,0 +1,201 @@
+
+.janela {
+  position: fixed;
+  inset: 0;
+  width: min(440px, calc(100% - 32px));
+  max-height: 90vh;
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #e5e9f2;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 12px 40px rgb(15 23 42 / 15%);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.janela::backdrop {
+  background: rgb(15 23 42 / 45%);
+}
+
+.cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e5e9f2;
+}
+
+.cabecalho h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.cabecalho p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fechar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.fechar:hover {
+  background: #f1f4fb;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: none;
+}
+
+.filtros legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.opcao input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #1c3faa;
+  cursor: pointer;
+}
+
+.opcao input:disabled {
+  cursor: not-allowed;
+}
+
+.descricaoFiltro {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e9f2;
+}
+
+.cancelar,
+.gerar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid #e5e9f2;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancelar {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.cancelar:hover {
+  background: #eef1fb;
+}
+
+.gerar {
+  border-color: #1c3faa;
+  background: #1c3faa;
+  color: #ffffff;
+}
+
+.gerar:hover {
+  background: #0c2a8a;
+}
+
+.janela button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.janela button:focus-visible {
+  outline: 2px solid #1c3faa;
+  outline-offset: 2px;
+}
+
+.erro {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.impressao {
+  display: none;
+}
+
+@media print {
+  :global(html),
+  :global(body) {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+:global(body):has(> .impressao) > :not(.impressao) {
+  display: none !important;
+}
+  .impressao {
+    display: block !important;
+    width: 100%;
+    color: #1f2937;
+    background: #ffffff;
+  }
+}

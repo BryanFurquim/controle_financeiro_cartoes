@@ -26,3 +26,17 @@ export function obterPeriodoMensal(
     dataFinal: `${mesReferencia}-${ultimoDia}`,
   };
 }
+
+export function validarPeriodoExportacao(
+  periodo: PeriodoExportacao,
+): string {
+  if (!periodo.dataInicial || !periodo.dataFinal) {
+    return "Informe a data inicial e a data final.";
+  }
+
+  if (periodo.dataInicial > periodo.dataFinal) {
+    return "A data inicial não pode ser posterior à data final.";
+  }
+
+  return "";
+}

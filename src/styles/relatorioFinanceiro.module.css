@@ -1,0 +1,174 @@
+
+.relatorio {
+  width: 100%;
+  padding: 24px;
+  background-color: #fff;
+  color: #1f2937;
+  font-family: inherit;
+}
+
+.cabecalho {
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.cabecalho h1 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.cabecalho p {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.secao {
+  margin-bottom: 28px;
+}
+
+.secao h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.indicador span {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.indicador strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #9ca3af;
+  font-size: 11px;
+}
+
+.tabela th,
+.tabela td {
+  padding: 10px 8px;
+  border: 1px solid #9ca3af;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.tabela thead th {
+  background-color: #e5e7eb;
+  color: #1f2937;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tabela tbody tr:nth-child(even) {
+  background-color: #f9fafb;
+}
+
+.tabela tfoot th,
+.tabela tfoot td {
+  background-color: #e5e7eb;
+  font-weight: 700;
+  border-top: 2px solid #6b7280;
+}
+
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  .relatorio {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .cabecalho {
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    break-inside: avoid;
+  }
+
+  .cabecalho h1 {
+    font-size: 20px;
+  }
+
+  .cabecalho p {
+    font-size: 12px;
+  }
+
+  .secao {
+    margin-bottom: 20px;
+  }
+
+  .secao h2 {
+    font-size: 14px;
+    margin-bottom: 12px;
+    break-after: avoid;
+  }
+
+  .indicadores {
+    gap: 10px;
+    break-inside: avoid;
+  }
+
+  .indicador {
+    padding: 12px;
+    break-inside: avoid;
+  }
+
+  .indicador strong {
+    font-size: 16px;
+  }
+
+  .tabela {
+    width: 100%;
+    font-size: 10px;
+  }
+
+  .tabela th,
+  .tabela td {
+    padding: 8px 5px;
+  }
+
+  .tabela thead {
+    display: table-header-group;
+  }
+
+  .tabela tfoot {
+    display: table-row-group;
+  }
+
+  .tabela tr {
+    break-inside: avoid;
+  }
+}

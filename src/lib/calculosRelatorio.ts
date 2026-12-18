@@ -1,9 +1,11 @@
+
 import type { Cartao } from "../types/cartao";
 import type { Lancamento } from "../types/lancamento";
 import type { CategoriaMysql } from "../types/categorias";
 
 import type {
   PeriodoExportacao,
+  TipoDataExportacao,
   RelatorioFinanceiro,
   ResumoCartaoRelatorio,
   ResumoCategoriaRelatorio,
@@ -23,6 +25,7 @@ export function calcularRelatorioFinanceiro(
   lancamentos: Lancamento[],
   categorias: CategoriaMysql[],
   periodo: PeriodoExportacao,
+  tipoData: TipoDataExportacao = "despesa",
 ): RelatorioFinanceiro {
   const idsCartoes = new Set(cartoes.map((cartao) => cartao.id));
 
@@ -32,6 +35,7 @@ export function calcularRelatorioFinanceiro(
     categoria: "",
     solicitante: "",
     cartaoId: "",
+    tipoData,
   }).filter((lancamento) => idsCartoes.has(lancamento.cartaoId));
 
   const cartoesDoPeriodo = cartoes.map((cartao) => {
@@ -99,6 +103,7 @@ export function calcularRelatorioFinanceiro(
 
   return {
     periodo,
+    tipoData,
     dataEmissao: new Date().toISOString(),
     limiteTotal: indicadoresGerais.limiteTotal,
     totalGasto: indicadoresGerais.totalGasto,

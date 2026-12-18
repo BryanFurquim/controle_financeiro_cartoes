@@ -9,7 +9,6 @@ import {
   ArrowUp,
   CircleCheck,
   CreditCard,
-  Download,
   PiggyBank,
   Plus,
   TrendingUp,
@@ -21,6 +20,7 @@ import type { LucideIcon } from "lucide-react";
 import { DynamicIcon, iconNames } from "lucide-react/dynamic";
 
 import CartaoFinanceiro from "../../../components/CartaoFinanceiro";
+import ExportarRelatorio from "../../../components/ExportarRelatorio";
 import EstadoCarregamento from "../../../components/EstadoCarregamento";
 import EstadoErro from "../../../components/EstadoErro";
 import Link from "next/link";
@@ -196,11 +196,7 @@ export default function Dashboard() {
         </div>
 
         <div className={styles.acoes}>
-          <button type="button" className={styles.exportar}>
-            <Download size={14} />
-            Exportar relatório
-          </button>
-
+          <ExportarRelatorio className={styles.exportar} />
           <Link href="/lancamentos/novo" className={styles.lancamento}>
             <Plus size={14} />
             Novo lançamento
