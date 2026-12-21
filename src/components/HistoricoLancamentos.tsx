@@ -10,7 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-
+import { useFiltrosExtrato } from "../contexts/FiltrosExtratoContext";
 import type { Lancamento } from "../types/lancamento";
 import type { Cartao } from "../types/cartao";
 import type { CategoriaMysql } from "../types/categorias";
@@ -83,6 +83,7 @@ export default function HistoricoLancamentos({
 
   const [filtrosAplicados, setFiltrosAplicados] =
     useState<FiltrosLancamentos>(filtrosIniciais);
+  const contextoExtrato = useFiltrosExtrato();
 
   const [categorias, setCategorias] = useState<CategoriaMysql[]>([]);
   const [cartoes, setCartoes] = useState<Cartao[]>([]);
@@ -173,12 +174,14 @@ export default function HistoricoLancamentos({
     }
 
     setFiltrosAplicados({ ...filtros });
+    contextoExtrato?.atualizarFiltros(filtros);
     setPaginaAtual(1);
   }
 
   function limparFiltros() {
     setFiltros({ ...filtrosIniciais });
     setFiltrosAplicados({ ...filtrosIniciais });
+    contextoExtrato?.atualizarFiltros(filtrosIniciais);
     setPaginaAtual(1);
   }
 
