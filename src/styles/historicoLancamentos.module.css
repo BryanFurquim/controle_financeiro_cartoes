@@ -3,6 +3,8 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: 0 ;
+  container-type: inline-size;
   gap: 10px;
 }
 
@@ -172,6 +174,8 @@
 
 .tabelaCartao {
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin-top: 10px;
   background: #ffffff;
   border: 1px solid #e5eaf1;
@@ -498,4 +502,28 @@
 .paginacao button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+@container (max-width: 800px) {
+  .filtrosHistorico,
+  .filtrosSemCartao,
+  .filtrosRetiradas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .filtrosSemCartao .acoesFiltro {
+    width: 100%;
+  }
+
+  .acoesFiltro {
+    min-width: 0;
+  }
+}
+
+@container (max-width: 550px) {
+  .filtrosHistorico,
+  .filtrosSemCartao,
+  .filtrosRetiradas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
