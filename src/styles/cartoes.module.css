@@ -212,8 +212,8 @@
   align-items: center;
   justify-content: center;
   padding: 7px 16px;
-  border-radius: 40px;
-  background: linear-gradient( 190deg, rgb(0, 153, 255), rgb(2, 59, 167) , rgb(3, 3, 97));
+  border-radius: 10px;
+  background: rgb(27, 52, 165);
   color: #fff;
   text-decoration: none;
   font-size: 14px;
@@ -224,7 +224,8 @@
 }
 
 .botaoNovoCard:hover{
-  background: linear-gradient(190deg, rgb(94, 191, 255), rgb(7, 87, 236) , rgb(6, 6, 168));}
+  background:rgb(0, 81, 255);
+}
 
 .tabelaCartoes {
   width: 100%;
