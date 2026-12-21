@@ -308,7 +308,7 @@ export default function Dashboard() {
             )}
           </section>
 
-          <section className={styles.tabelaLançamentos}>
+          <section className={styles.tabelaLanamentos}>
             <header className={styles.cabecalhoTabela}>
               <span className={styles.iconeLancamentos}>
                 <CircleCheck size={16} />
