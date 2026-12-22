@@ -9,5 +9,5 @@ export type CategoriaMysql = {
     nome: string;
     icone: string;
     data_registro: string;
+    cadastrado_por: string | null;
 }
-

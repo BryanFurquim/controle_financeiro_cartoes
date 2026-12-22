@@ -199,7 +199,7 @@ export default function Categorias() {
                         </td>
 
                         <td>
-                          <span>Não identificado</span>
+                          <span>{categoria.cadastrado_por ?? "Não identificado"}</span>
                         </td>
 
                         <td>

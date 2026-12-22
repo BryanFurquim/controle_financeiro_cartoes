@@ -28,15 +28,21 @@ try {
     exigirAcesso($pdo);
 
     $consulta = $pdo->query("
-        SELECT id, valor, nome, icone, data_registro
+        SELECT
+            categorias.id,
+            categorias.valor,
+            categorias.nome,
+            categorias.icone,
+            categorias.data_registro,
+            usuarios.nome AS cadastrado_por
         FROM categorias
-        ORDER BY id ASC
+        LEFT JOIN usuarios ON categorias.usuario_id = usuarios.id
+        ORDER BY categorias.id ASC
     ");
 
     $categorias = $consulta->fetchAll(PDO::FETCH_ASSOC);
 
     echo json_encode($categorias);
-
 } catch (PDOException $erro) {
     http_response_code(500);
 

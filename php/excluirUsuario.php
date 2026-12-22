@@ -109,7 +109,24 @@ try {
 
         exit;
     }
+$consulta = $pdo->prepare("
+    SELECT COUNT(*) FROM categorias
+    WHERE usuario_id = :id
+");
 
+$consulta->execute([
+    "id" => $id
+]);
+
+if ($consulta->fetchColumn() > 0) {
+    http_response_code(409);
+
+    echo json_encode([
+        "erro" => "Não é possível excluir um usuário com categorias vinculadas."
+    ], JSON_UNESCAPED_UNICODE);
+
+    exit;
+}
     $excluir = $pdo->prepare(
         "DELETE FROM usuarios WHERE id = :id"
     );

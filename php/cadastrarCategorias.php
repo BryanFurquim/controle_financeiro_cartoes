@@ -23,7 +23,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 }
 
 try {
-    exigirAcesso($pdo);
+    $usuarioId = exigirAcesso($pdo);
 } catch (RuntimeException $erro) {
     error_log($erro->getMessage());
 
@@ -50,7 +50,7 @@ $valor = strtolower($valor);
 $valor = preg_replace("/[^a-z0-9]+/", "_", $valor);
 $valor = trim($valor, "_");
 
-try {
+   try {
 
     $consulta = $pdo->prepare(
         "SELECT id FROM categorias WHERE valor = :valor"
@@ -69,14 +69,15 @@ try {
     }
 
     $inserir = $pdo->prepare(
-        "INSERT INTO categorias (nome, valor, icone)
-        VALUES (:nome, :valor, :icone)"
+        "INSERT INTO categorias (nome, valor, icone, usuario_id)
+        VALUES (:nome, :valor, :icone, :usuario_id)"
     );
 
     $inserir->execute([
         "nome" => $nome,
         "valor" => $valor,
-        "icone" => $icone
+        "icone" => $icone,
+        "usuario_id" => $usuarioId
     ]);
 
     http_response_code(201);
